@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Build the Xray config for the Claude-only tunnel from the provider's Happ subscription (Xray JSON list).
+  make-config.py --check-sub FILE   exit 0 if FILE yields >=1 usable server
+  make-config.py --out FILE         build from sub.cache into FILE
+The physical interface is a placeholder (__IFACE__), filled in by run.sh at start. Secrets are never printed."""
+import copy, json, pathlib, re, sys
+
+DIR = pathlib.Path.home() / ".config/claude-tunnel"
+CLAUDE = ["claude.ai", "claude.com", "anthropic.com", "claudeusercontent.com", "claude.site"]
+FLAGS = ["🇷🇺", "🇨🇳", "🇭🇰", "🇮🇷", "🇰🇵", "🇧🇾", "🇸🇾", "🇨🇺", "🇲🇴"]
+WORDS = ["ru", "rus", "russia", "russian", "россия", "рф", "москва", "moscow", "china", "hongkong",
+         "hong kong", "belarus", "беларусь", "iran"]
+PRIVATE = ["127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16"]
+
+
+def blocked(name):
+    n = name.lower()
+    return any(f in name for f in FLAGS) or any(
+        re.search(r"(?<![a-zа-яё])" + re.escape(w) + r"(?![a-zа-яё])", n) for w in WORDS) or "россий" in n
+
+
+def servers(body):
+    """Return [(name, outbound)] for single-server, non-blocked profiles."""
+    try:
+        data = json.loads(body)
+    except ValueError:
+        return []
+    out, seen = [], set()
+    for prof in data if isinstance(data, list) else [data]:
+        if not isinstance(prof, dict):
+            continue
+        name = str(prof.get("remarks") or "server")
+        proxies = [o for o in prof.get("outbounds", []) if isinstance(o, dict)
+                   and o.get("protocol") in ("vless", "vmess", "trojan", "shadowsocks") and not o.get("proxySettings")]
+        if len(proxies) != 1 or blocked(name):  # skip AUTO/balancer profiles and unsupported regions
+            continue
+        o = copy.deepcopy(proxies[0])
+        key = json.dumps(o.get("settings"), sort_keys=True)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append((name, o))
+    return out
+
+
+def build(body):
+    srv = servers(body)
+    if not srv:
+        sys.exit("ERROR: no usable servers in subscription")
+    outs, tags = [], []
+    for name, o in sorted(srv, key=lambda s: s[0]):
+        tag = "s-" + re.sub(r"[^\w-]+", "_", name, flags=re.UNICODE).strip("_")[:40]
+        while tag + "." in tags:
+            tag += "_"
+        tag += "."  # terminator: Xray selectors match by prefix, so "s-Finland-1" must not match "s-Finland-10"
+        o["tag"] = tag
+        so = o.setdefault("streamSettings", {}).setdefault("sockopt", {})
+        so["interface"] = "__IFACE__"      # bypass Happ's TUN: dial over the physical interface
+        so["domainStrategy"] = "UseIPv4"   # resolve server names with Xray's own DNS, not Happ fake-ip
+        outs.append(o)
+        tags.append(tag)
+    # pinned.txt: line 1 = primary server, line 2 = backup (names as printed in update.log).
+    # Claude always uses the primary while it is alive and the fixed backup otherwise, so the exit IP
+    # survives restarts. Without pinned.txt (or if the names vanished) the fastest server is picked.
+    pin_file = DIR / "pinned.txt"
+    names = [t[2:-1] for t in tags]
+    pins = [l.strip() for l in pin_file.read_text().splitlines() if l.strip()] if pin_file.exists() else []
+    pins = [p for p in pins if p in names]
+    selector, fallback = ["s-"], tags[0]
+    if pins:
+        selector = ["s-" + pins[0] + "."]
+        backup = pins[1] if len(pins) > 1 else next(n for n in names + pins if n != pins[0])
+        fallback = "s-" + backup + "."
+    direct = {"tag": "direct", "protocol": "freedom",
+              "streamSettings": {"sockopt": {"interface": "__IFACE__"}}}
+    cfg = {
+        "log": {"loglevel": "warning"},
+        "dns": {"servers": ["8.8.8.8", "1.1.1.1"]},
+        "inbounds": [
+            {"tag": "in", "listen": "127.0.0.1", "port": 2080, "protocol": "http"},
+            {"tag": "in-all", "listen": "127.0.0.1", "port": 2083, "protocol": "socks", "settings": {"udp": False}},
+        ],
+        "outbounds": [direct, *outs],
+        # judged on several recent probes, so one timed-out probe does not move Claude to the backup
+        "burstObservatory": {"subjectSelector": ["s-"],
+                             "pingConfig": {"destination": "https://claude.ai/cdn-cgi/trace", "interval": "30s",
+                                            "sampling": 4, "timeout": "8s"}},
+        "routing": {
+            "domainStrategy": "AsIs",
+            "balancers": [{"tag": "claude", "selector": selector, "strategy": {"type": "leastPing"},
+                           "fallbackTag": fallback}],
+            "rules": [
+                {"ip": PRIVATE, "outboundTag": "direct"},
+                {"inboundTag": ["in-all"], "balancerTag": "claude"},
+                {"domain": ["domain:" + d for d in CLAUDE], "balancerTag": "claude"},
+                {"network": "tcp,udp", "outboundTag": "direct"},
+            ],
+        },
+    }
+    label = [n + (" [основной]" if pins and n == pins[0] else
+                  " [запасной]" if len(pins) > 1 and n == pins[1] else "") for n in names]
+    return cfg, label
+
+
+def main():
+    a = sys.argv[1:]
+    if a[:1] == ["--check-sub"]:
+        n = len(servers(pathlib.Path(a[1]).read_text(errors="replace")))
+        print(f"OK: subscription has {n} usable servers" if n else "ERROR: no usable servers")
+        sys.exit(0 if n else 1)
+    out = pathlib.Path(a[a.index("--out") + 1]) if "--out" in a else DIR / "config.new"
+    cfg, names = build((DIR / "sub.cache").read_text(errors="replace"))
+    import os
+    fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump(cfg, f, indent=2, ensure_ascii=False)
+    print(f"OK: {len(names)} servers: " + ", ".join(names))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except SystemExit:
+        raise
+    except Exception as e:  # never print tracebacks (could contain config data)
+        sys.exit(f"ERROR: internal {type(e).__name__}")

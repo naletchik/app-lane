@@ -1,0 +1,14 @@
+# runtime state and secrets — never commit
+subscription.url
+sub.cache
+config*.json
+config.new*
+*.bak
+*-backup.tsv
+logs/
+.update.lock/
+.cand.*
+.url.*
+__pycache__/
+.DS_Store
+pinned.txt
