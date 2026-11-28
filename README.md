@@ -26,7 +26,7 @@ claude-tunnel берёт серверы из **вашей же подписки*
 ## Установка
 
 ```bash
-git clone https://github.com/<you>/claude-tunnel.git
+git clone https://github.com/naletchik/claude-tunnel.git
 cd claude-tunnel
 ./install.sh
 ```
