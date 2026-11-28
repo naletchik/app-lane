@@ -1,0 +1,140 @@
+[
+ {
+  "remarks": "🇩🇪 Germany-1",
+  "outbounds": [
+   {
+    "tag": "proxy",
+    "protocol": "vless",
+    "settings": {
+     "vnext": [
+      {
+       "address": "de.example.net",
+       "port": 443,
+       "users": [
+        {
+         "id": "00000000-0000-4000-8000-000000000000",
+         "encryption": "none"
+        }
+       ]
+      }
+     ]
+    },
+    "streamSettings": {
+     "network": "xhttp",
+     "security": "reality",
+     "realitySettings": {
+      "serverName": "www.example.com",
+      "fingerprint": "chrome",
+      "publicKey": "Z84J2IelR9ch3k8VtlVhhs5ycBUlXA7wHBWcBrjqnAw",
+      "shortId": "ab12"
+     },
+     "xhttpSettings": {
+      "path": "/x",
+      "mode": "auto"
+     }
+    }
+   },
+   {
+    "tag": "direct",
+    "protocol": "freedom"
+   }
+  ]
+ },
+ {
+  "remarks": "🇫🇮 Finland-1",
+  "outbounds": [
+   {
+    "tag": "proxy",
+    "protocol": "vless",
+    "settings": {
+     "vnext": [
+      {
+       "address": "fi.example.net",
+       "port": 443,
+       "users": [
+        {
+         "id": "00000000-0000-4000-8000-000000000000",
+         "encryption": "none"
+        }
+       ]
+      }
+     ]
+    },
+    "streamSettings": {
+     "network": "xhttp",
+     "security": "reality",
+     "realitySettings": {
+      "serverName": "www.example.com",
+      "fingerprint": "chrome",
+      "publicKey": "Z84J2IelR9ch3k8VtlVhhs5ycBUlXA7wHBWcBrjqnAw",
+      "shortId": "ab12"
+     },
+     "xhttpSettings": {
+      "path": "/x",
+      "mode": "auto"
+     }
+    }
+   },
+   {
+    "tag": "direct",
+    "protocol": "freedom"
+   }
+  ]
+ },
+ {
+  "remarks": "🇷🇺 Russia-1",
+  "outbounds": [
+   {
+    "tag": "proxy",
+    "protocol": "vless",
+    "settings": {
+     "vnext": [
+      {
+       "address": "ru.example.net",
+       "port": 443,
+       "users": [
+        {
+         "id": "00000000-0000-4000-8000-000000000000",
+         "encryption": "none"
+        }
+       ]
+      }
+     ]
+    },
+    "streamSettings": {
+     "network": "xhttp",
+     "security": "reality",
+     "realitySettings": {
+      "serverName": "www.example.com",
+      "fingerprint": "chrome",
+      "publicKey": "Z84J2IelR9ch3k8VtlVhhs5ycBUlXA7wHBWcBrjqnAw",
+      "shortId": "ab12"
+     },
+     "xhttpSettings": {
+      "path": "/x",
+      "mode": "auto"
+     }
+    }
+   },
+   {
+    "tag": "direct",
+    "protocol": "freedom"
+   }
+  ]
+ },
+ {
+  "remarks": "AUTO",
+  "outbounds": [
+   {
+    "tag": "a",
+    "protocol": "vless",
+    "settings": {}
+   },
+   {
+    "tag": "b",
+    "protocol": "vless",
+    "settings": {}
+   }
+  ]
+ }
+]

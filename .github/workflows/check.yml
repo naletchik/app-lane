@@ -1,0 +1,20 @@
+name: check
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntax
+        run: |
+          for f in src/*.sh src/menubar/*.sh install.sh uninstall.sh; do zsh -n "$f"; done
+          python3 -m py_compile src/make-config.py
+          for f in launchd/*.plist.in; do sed 's#__DIR__#/tmp/x#g' "$f" > /tmp/p.plist && plutil -lint /tmp/p.plist; done
+      - name: Build config from a sample subscription
+        run: |
+          brew install xray
+          mkdir -p /tmp/ct && export HOME=/tmp/ct && mkdir -p $HOME/.config/claude-tunnel
+          cp tests/sample-subscription.json $HOME/.config/claude-tunnel/sub.cache
+          python3 src/make-config.py --check-sub tests/sample-subscription.json
+          python3 src/make-config.py --out /tmp/c.json
+          sed 's/__IFACE__/en0/g' /tmp/c.json > /tmp/t.json && xray run -test -c /tmp/t.json

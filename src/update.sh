@@ -2,7 +2,7 @@
 # Refresh the provider subscription and rebuild the config.
 # Never breaks a working setup: a new subscription is kept only if it alone yields usable servers,
 # and a new config is applied only if it builds and passes `xray run -test`.
-D=~/.config/claude-tunnel; LOG=$D/logs/update.log; XR=/opt/homebrew/bin/xray; PY=/usr/bin/python3
+D=~/.config/claude-tunnel; LOG=$D/logs/update.log; XR=$(for p in /opt/homebrew/bin/xray /usr/local/bin/xray; do [[ -x $p ]] && { print $p; break; }; done); PY=/usr/bin/python3
 LABEL=gui/$(id -u)/local.claude-tunnel.proxy; LOCK=$D/.update.lock
 umask 077
 mkdir -p $D/logs

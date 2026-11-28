@@ -59,13 +59,15 @@ if [[ $state != $prev && -n $prev ]]; then
 fi
 
 # --- render ----------------------------------------------------------------------------------------
+# compact title (one symbol) so the icon survives a crowded menu bar; details are inside the menu
 case $state in
-  green)  print "🟢 Claude · $loc" ;;
-  yellow) print "🟡 Claude · ${loc:-?}" ;;
-  red)    print "🔴 Claude" ;;
-  off)    print "⚪ Claude" ;;
+  green)  print "🟢" ;;
+  yellow) print "🟡" ;;
+  red)    print "🔴" ;;
+  off)    print "⚪" ;;
 esac
 print -- "---"
+print "Claude-туннель | size=11 color=gray"
 
 if [[ $state == off ]]; then
   print "Туннель выключен — Claude идёт через Happ, как раньше"
