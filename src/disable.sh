@@ -2,6 +2,7 @@
 # Turn the Claude tunnel off and restore the previous proxy settings. Stays off after logout/reboot.
 D=~/.config/claude-tunnel; U=gui/$(id -u)
 PAC=http://127.0.0.1:2081/proxy.pac; BK=$D/proxy-backup.tsv
+source $D/i18n.sh
 typeset -A bst burl
 if [[ -f $BK ]]; then
   while IFS=$'\t' read -r s st url; do [[ -n $s ]] && { bst[$s]=$st; burl[$s]=$url; }; done < $BK
@@ -31,4 +32,4 @@ for a in update env pac proxy; do
   launchctl bootout $U/local.claude-tunnel.$a 2>/dev/null
   launchctl disable $U/local.claude-tunnel.$a
 done
-echo "Выключено. Перезапустите Claude Desktop."
+t "Off. Restart Claude Desktop." "Выключено. Перезапустите Claude Desktop."

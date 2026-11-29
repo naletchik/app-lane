@@ -6,6 +6,7 @@
 # Shows whether Claude goes through the tunnel and, when something is wrong, what happened and which button fixes it.
 D=$HOME/.config/claude-tunnel; A=$D/menubar-action.sh; U=gui/$(id -u)
 BAD_LOC=(RU CN HK BY IR KP SY CU MO)
+source $D/i18n.sh
 act() { print -r -- "$1 | bash=$A param1=$2${3:+ param2=$3}${4:+ param3=$4} terminal=false refresh=true"; }
 
 # --- collect state -------------------------------------------------------------------------------
@@ -18,12 +19,13 @@ pins=("${(@f)$(cat $D/pinned.txt 2>/dev/null)}"); primary=${pins[1]}; backup=${p
 cur=$(grep -E '(claude\.ai|anthropic\.com):443 \[in -> s-' $D/logs/xray.log 2>/dev/null | tail -1 | sed -E 's/.*\[in -> s-(.*)\.\]$/\1/')
 happ_vpn=0; (( $(netstat -rn -f inet 2>/dev/null | grep -cE '^(128\.0/1|64/2|1) .*utun') > 0 )) && happ_vpn=1
 servers=($(grep -E 'applied: OK|no changes \(OK' $D/logs/update.log 2>/dev/null | tail -1 | sed -E 's/.*servers: //; s/\)$//; s/ \[[^]]*\]//g' | tr ',' ' '))
-last_ok=$(grep 'Подписка обновлена' $D/logs/update.log 2>/dev/null | tail -1 | cut -c1-16)
-last_sub=$(grep -E 'Подписка обновлена|ВНИМАНИЕ: подписку|ОШИБКА: по новой ссылке' $D/logs/update.log 2>/dev/null | tail -1)
+OKRE='Subscription updated|Подписка обновлена'   # the Russian form is from logs written by older versions
+last_ok=$(grep -E "$OKRE" $D/logs/update.log 2>/dev/null | tail -1 | cut -c1-16)
+last_sub=$(grep -E "$OKRE|WARNING: subscription|ERROR: the new subscription|ВНИМАНИЕ: подписку|ОШИБКА: по новой ссылке" $D/logs/update.log 2>/dev/null | tail -1)
 sub_stale=0
 if [[ -n $last_ok ]]; then
   age=$(( $(date +%s) - $(date -j -f '%Y-%m-%d %H:%M' "$last_ok" +%s 2>/dev/null || date +%s) ))
-  [[ $last_sub != *'Подписка обновлена'* ]] && (( age > 86400 )) && sub_stale=1
+  [[ ! $last_sub =~ $OKRE ]] && (( age > 86400 )) && sub_stale=1
 fi
 
 # --- decide status ---------------------------------------------------------------------------------
@@ -32,29 +34,30 @@ problem=""; fix=()
 if (( ! enabled )); then
   state=off
 elif (( ! running )); then
-  state=red; problem="Туннель не запущен — Claude сейчас без связи"
+  state=red; problem=$(t "The tunnel is not running, Claude has no connection" "Туннель не запущен — Claude сейчас без связи")
   fix=(restart off)
 elif [[ -z $loc ]]; then
-  state=red; problem="Сервер не отвечает — Claude сейчас без связи"
+  state=red; problem=$(t "The server does not answer, Claude has no connection" "Сервер не отвечает — Claude сейчас без связи")
   fix=(restart server update off)
 elif (( ${BAD_LOC[(Ie)$loc]} )); then
-  state=red; problem="Выход в стране, где Claude не работает ($loc)"
+  state=red; problem=$(t "Exit is in a country where Claude does not work ($loc)" "Выход в стране, где Claude не работает ($loc)")
   fix=(server)
 elif [[ -n $primary && -n $cur && $cur != $primary ]]; then
-  state=yellow; problem="Основной сервер ($primary) недоступен — работаем через запасной ($cur). IP изменился."
+  state=yellow; problem=$(t "Main server ($primary) is down, working through the backup ($cur). Your IP changed." "Основной сервер ($primary) недоступен — работаем через запасной ($cur). IP изменился.")
   fix=(server)
 else
   state=green
 fi
-(( sub_stale )) && [[ $state == green ]] && { state=yellow; problem="Подписка не обновляется больше суток — серверы могут устареть"; fix=(update newsub); }
+(( sub_stale )) && [[ $state == green ]] && { state=yellow; problem=$(t "The subscription has not updated for over a day, servers may be outdated" "Подписка не обновляется больше суток — серверы могут устареть"); fix=(update newsub); }
 
 # --- notify on change ------------------------------------------------------------------------------
+notify() { /usr/bin/osascript -e "display notification \"${2//\"/}\" with title \"${1//\"/}\""; }
 prev=$(cat $D/.menubar-state 2>/dev/null); print -r -- "$state" > $D/.menubar-state
 if [[ $state != $prev && -n $prev ]]; then
   case $state in
-    red)    /usr/bin/osascript -e "display notification \"$problem. Откройте значок в строке меню.\" with title \"Claude: нет связи\"" ;;
-    yellow) /usr/bin/osascript -e "display notification \"$problem\" with title \"Claude: внимание\"" ;;
-    green)  [[ $prev == (red|yellow) ]] && /usr/bin/osascript -e "display notification \"Канал работает ($loc)\" with title \"Claude: снова в порядке\"" ;;
+    red)    notify "$(t 'Claude: no connection' 'Claude: нет связи')" "$problem. $(t 'Open the menu bar icon.' 'Откройте значок в строке меню.')" ;;
+    yellow) notify "$(t 'Claude: warning' 'Claude: внимание')" "$problem" ;;
+    green)  [[ $prev == (red|yellow) ]] && notify "$(t 'Claude: back to normal' 'Claude: снова в порядке')" "$(t "Connection works ($loc)" "Канал работает ($loc)")" ;;
   esac
 fi
 
@@ -67,46 +70,47 @@ case $state in
   off)    print "⚪" ;;
 esac
 print -- "---"
-print "Claude-туннель | size=11 color=gray"
+print "$(t 'Claude tunnel' 'Claude-туннель') | size=11 color=gray"
 
 if [[ $state == off ]]; then
-  print "Туннель выключен — Claude идёт через Happ, как раньше"
-  act "⏻ Включить туннель" on
-  print "После включения перезапустите Claude Desktop | size=11"
+  t "The tunnel is off, Claude goes through your VPN app as before" "Туннель выключен — Claude идёт через VPN-клиент, как раньше"
+  act "⏻ $(t 'Turn the tunnel on' 'Включить туннель')" on
+  print "$(t 'Then restart Claude Desktop' 'После включения перезапустите Claude Desktop') | size=11"
 else
   if [[ -n $problem ]]; then
-    print "Что случилось: | size=11 color=gray"
+    print "$(t 'What happened:' 'Что случилось:') | size=11 color=gray"
     print -r -- "$problem"
-    print "Что нажать (по порядку): | size=11 color=gray"
+    print "$(t 'What to press (in this order):' 'Что нажать (по порядку):') | size=11 color=gray"
     n=0
     for f in $fix; do (( n++ )); case $f in
-      restart) act "  $n. ↻ Перезапустить туннель" restart ;;
-      server)  print "  $n. ⇄ Переключиться на другой сервер"; for s in $servers; do act "--$s" pin $s; done ;;
-      update)  act "  $n. ⟳ Обновить подписку сейчас" update ;;
-      newsub)  act "  $n. 📋 Вставить новую ссылку подписки из буфера" newsub ;;
-      off)     act "  $n. ⏻ Не помогло — выключить туннель (Claude пойдёт через Happ)" off ;;
+      restart) act "  $n. ↻ $(t 'Restart the tunnel' 'Перезапустить туннель')" restart ;;
+      server)  print "  $n. ⇄ $(t 'Switch to another server' 'Переключиться на другой сервер')"; for s in $servers; do act "--$s" pin $s; done ;;
+      update)  act "  $n. ⟳ $(t 'Update the subscription now' 'Обновить подписку сейчас')" update ;;
+      newsub)  act "  $n. 📋 $(t 'Paste a new subscription link from the clipboard' 'Вставить новую ссылку подписки из буфера')" newsub ;;
+      off)     act "  $n. ⏻ $(t 'Still broken: turn the tunnel off (Claude goes through your VPN app)' 'Не помогло — выключить туннель (Claude пойдёт через VPN-клиент)')" off ;;
     esac; done
     print -- "---"
   fi
-  [[ -n $loc ]] && print "Claude видит вас: $loc · $ip" || print "Claude видит вас: нет связи"
+  [[ -n $loc ]] && print "$(t 'Claude sees you in' 'Claude видит вас'): $loc · $ip" || print "$(t 'Claude sees you in' 'Claude видит вас'): $(t 'no connection' 'нет связи')"
   if [[ -n $primary ]]; then
-    print "Сервер: ${cur:-$primary}$([[ ${cur:-$primary} == $primary ]] && print ' (основной)' || print ' (запасной)')"
-    print "Основной: $primary · запасной: ${backup:-—} | size=11 color=gray"
+    print "$(t Server Сервер): ${cur:-$primary} ($([[ ${cur:-$primary} == $primary ]] && t main основной || t backup запасной))"
+    print "$(t Main Основной): $primary · $(t backup запасной): ${backup:-—} | size=11 color=gray"
   else
-    print "Сервер: ${cur:-выбирается автоматически} (не закреплён)"
+    print "$(t Server Сервер): ${cur:-$(t 'picked automatically' 'выбирается автоматически')} ($(t 'not pinned' 'не закреплён'))"
   fi
-  (( happ_vpn )) && print "Happ: включён — Claude от него не зависит" || print "Happ: выключен — Claude от него не зависит"
-  print "Подписка обновлена: ${last_ok:-никогда}$((( sub_stale )) && print ' ⚠️')"
+  (( happ_vpn )) && t "VPN app: on (Claude does not depend on it)" "VPN-клиент: включён — Claude от него не зависит" \
+                 || t "VPN app: off (Claude does not depend on it)" "VPN-клиент: выключен — Claude от него не зависит"
+  print "$(t 'Subscription updated' 'Подписка обновлена'): ${last_ok:-$(t never никогда)}$((( sub_stale )) && print ' ⚠️')"
   print -- "---"
-  act "↻ Перезапустить туннель" restart
-  print "⇄ Сменить основной сервер"
+  act "↻ $(t 'Restart the tunnel' 'Перезапустить туннель')" restart
+  print "⇄ $(t 'Change the main server' 'Сменить основной сервер')"
   for s in $servers; do act "--$s$([[ $s == $primary ]] && print ' ✓')" pin $s; done
-  act "--Не закреплять (самый быстрый)" unpin
-  act "⟳ Обновить подписку сейчас" update
-  act "📋 Новая ссылка подписки из буфера" newsub
-  act "⏻ Выключить туннель (вернуть как было)" off
+  act "--$(t 'Do not pin (fastest)' 'Не закреплять (самый быстрый)')" unpin
+  act "⟳ $(t 'Update the subscription now' 'Обновить подписку сейчас')" update
+  act "📋 $(t 'New subscription link from the clipboard' 'Новая ссылка подписки из буфера')" newsub
+  act "⏻ $(t 'Turn the tunnel off (back to how it was)' 'Выключить туннель (вернуть как было)')" off
 fi
 print -- "---"
-act "❓ Что делать, если не работает" help
-act "📄 Открыть логи" logs
-act "🔄 Перезапустить Claude Desktop" restart-claude
+act "❓ $(t 'What to do if it does not work' 'Что делать, если не работает')" help
+act "📄 $(t 'Open logs' 'Открыть логи')" logs
+act "🔄 $(t 'Restart Claude Desktop' 'Перезапустить Claude Desktop')" restart-claude

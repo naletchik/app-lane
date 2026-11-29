@@ -1,44 +1,52 @@
-# Что делать, если Claude не работает
+# What to do if Claude does not work
 
-Начните со значка-кружка (🟢🟡🔴⚪) в строке меню (рядом с часами). Когда что-то не так, вверху меню написано, что случилось, и кнопки, которые нужно нажать, по порядку.
+English | [Русский](docs/ru/TROUBLESHOOTING.md)
 
-## Что означает цвет значка
+Start with the round icon (🟢🟡🔴⚪) in the menu bar, next to the clock. When something is wrong, the top of its menu says what happened and lists the buttons to press, in order.
 
-| Значок | Значит | Что делать |
+## What the icon color means
+
+| Icon | Means | What to do |
 |---|---|---|
-| 🟢 | Всё работает, Claude ходит через туннель (страна выхода — внутри меню) | Ничего |
-| 🟡 | Работает, но есть предупреждение: основной сервер недоступен и Claude идёт через запасной (IP сменился), или подписка давно не обновлялась | Откройте меню: там конкретная кнопка |
-| 🔴 | Канала нет, Claude сейчас без связи | Нажимайте кнопки из меню сверху вниз |
-| ⚪ | Туннель выключен, Claude идёт через Happ, как раньше | «Включить туннель», если нужно |
+| 🟢 | Everything works, Claude goes through the tunnel (the exit country is shown in the menu) | Nothing |
+| 🟡 | Works with a warning: the main server is down and Claude uses the backup (your IP changed), or the subscription has not updated for a while | Open the menu, it shows the exact button |
+| 🔴 | No connection, Claude is offline right now | Press the menu buttons from top to bottom |
+| ⚪ | The tunnel is off, Claude goes through your VPN app as before | "Turn the tunnel on" if you need it |
 
-При смене цвета на 🔴 или 🟡 macOS показывает уведомление.
+macOS shows a notification when the icon turns 🔴 or 🟡.
 
-## Симптом → что нажать
+## Symptom → what to press
 
-| Симптом | Что нажать |
+| Symptom | What to press |
 |---|---|
-| Claude не отвечает, «нет связи», значок 🔴 | 1. **↻ Перезапустить туннель**, подождать 10–20 секунд. 2. Не помогло — **⇄ Сменить основной сервер** на любой другой. 3. Не помогло — **⟳ Обновить подписку сейчас**. 4. Не помогло — **⏻ Выключить туннель** и включить Happ: Claude пойдёт через Happ, как раньше |
-| Claude пишет «недоступно в вашем регионе» | **⇄ Сменить основной сервер**. Посмотрите в меню строку «Claude видит вас»: страна не должна быть RU |
-| Значок 🟡 «работаем через запасной» | Можно ничего не делать, Claude работает. Чтобы вернуть стабильный IP, выберите живой основной сервер в **⇄ Сменить основной сервер** |
-| Значок 🟡 «подписка не обновляется» | **⟳ Обновить подписку сейчас**. Не помогло — у провайдера могла смениться ссылка: скопируйте новую `https://…` из личного кабинета или бота провайдера и нажмите **📋 Новая ссылка подписки из буфера** |
-| Закончилась или продлена подписка у провайдера | Скопируйте актуальную ссылку `https://…` и нажмите **📋 Новая ссылка подписки из буфера** |
-| Всё совсем сломалось, нужно вернуть как было | **⏻ Выключить туннель (вернуть как было)**, затем **🔄 Перезапустить Claude Desktop**. Настройки прокси macOS вернутся к прежним |
-| Включили или выключили туннель | **🔄 Перезапустить Claude Desktop**: окно и вкладка Code подхватывают настройки только при старте |
-| Сменили сеть (Wi-Fi ↔ кабель, другая точка) и Claude отвалился | **↻ Перезапустить туннель**: он заново найдёт сетевой интерфейс |
-| Значка нет в строке меню | Запустите программу SwiftBar (Программы → SwiftBar) |
+| Claude does not answer, "no connection", icon 🔴 | 1. **↻ Restart the tunnel**, wait 10–20 seconds. 2. Still broken: **⇄ Change the main server** to any other. 3. Still broken: **⟳ Update the subscription now**. 4. Still broken: **⏻ Turn the tunnel off** and turn your VPN app on: Claude goes through it as before |
+| Claude says "not available in your region" | **⇄ Change the main server**. Check the "Claude sees you in" line in the menu: the country must not be RU |
+| Icon 🟡 "working through the backup" | You can leave it, Claude works. To get your stable IP back, pick a live main server in **⇄ Change the main server** |
+| Icon 🟡 "the subscription has not updated" | **⟳ Update the subscription now**. If that fails, your provider may have changed the link: copy the new `https://…` link from the provider's website or bot and press **📋 New subscription link from the clipboard** |
+| Your provider subscription expired or was renewed | Copy the current `https://…` link and press **📋 New subscription link from the clipboard** |
+| Everything is broken, I want it back the way it was | **⏻ Turn the tunnel off (back to how it was)**, then **🔄 Restart Claude Desktop**. Your macOS proxy settings return to what they were |
+| Turned the tunnel on or off | **🔄 Restart Claude Desktop**: the window and the Code tab read proxy settings only at startup |
+| Changed networks (Wi-Fi ↔ cable, another hotspot) and Claude dropped | **↻ Restart the tunnel**: it finds the network card again |
+| No icon in the menu bar | Start SwiftBar (Applications → SwiftBar). With a crowded menu bar the icon may hide behind the notch: quit a few menu bar apps |
 
-## Если меню не помогло
+## If the menu did not help
 
-То же самое из Терминала:
+The same from the Terminal:
 
 ```bash
-~/.config/claude-tunnel/status.sh      # что сейчас происходит
-~/.config/claude-tunnel/disable.sh     # выключить и вернуть настройки как было
-~/.config/claude-tunnel/enable.sh      # включить обратно
+~/.config/claude-tunnel/status.sh      # what is happening now
+~/.config/claude-tunnel/disable.sh     # turn off and restore settings
+~/.config/claude-tunnel/enable.sh      # turn back on
 ```
 
-Логи лежат в `~/.config/claude-tunnel/logs/` (кнопка **📄 Открыть логи**):
-- `update.log` — обновления подписки и смены конфигурации;
-- `xray.log` — соединения и ошибки туннеля.
+Reinstalling is safe and keeps your settings:
 
-Перед отправкой логов кому-либо проверьте их: в них есть IP-адреса и имена сайтов.
+```bash
+curl -fsSL https://raw.githubusercontent.com/naletchik/claude-tunnel/main/get.sh | zsh
+```
+
+Logs are in `~/.config/claude-tunnel/logs/` (button **📄 Open logs**):
+- `update.log`: subscription updates and config changes;
+- `xray.log`: tunnel connections and errors.
+
+Check the logs before sending them to anyone: they contain IP addresses and site names.

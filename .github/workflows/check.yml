@@ -7,7 +7,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Syntax
         run: |
-          for f in src/*.sh src/menubar/*.sh install.sh uninstall.sh; do zsh -n "$f"; done
+          for f in get.sh install.sh uninstall.sh src/*.sh src/menubar/*.sh; do zsh -n "$f"; done
           python3 -m py_compile src/make-config.py
           for f in launchd/*.plist.in; do sed 's#__DIR__#/tmp/x#g' "$f" > /tmp/p.plist && plutil -lint /tmp/p.plist; done
       - name: Build config from a sample subscription

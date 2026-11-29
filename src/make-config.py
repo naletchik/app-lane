@@ -97,8 +97,8 @@ def build(body):
             ],
         },
     }
-    label = [n + (" [основной]" if pins and n == pins[0] else
-                  " [запасной]" if len(pins) > 1 and n == pins[1] else "") for n in names]
+    label = [n + (" [primary]" if pins and n == pins[0] else
+                  " [backup]" if len(pins) > 1 and n == pins[1] else "") for n in names]
     return cfg, label
 
 

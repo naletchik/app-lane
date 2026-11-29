@@ -3,11 +3,12 @@
 D=~/.config/claude-tunnel; U=gui/$(id -u); LA=~/Library/LaunchAgents
 PAC=http://127.0.0.1:2081/proxy.pac; BK=$D/proxy-backup.tsv
 umask 077
+source $D/i18n.sh
 EB=$D/env-backup.tsv
 OURS_PROXY=http://127.0.0.1:2080; OURS_NO=localhost,127.0.0.1,::1,.local   # keep in sync with local.claude-tunnel.env.plist
 if [[ ! -s $D/config.json ]]; then
-  echo "Нет конфигурации туннеля (config.json): сначала скопируйте ссылку подписки и запустите $D/set-subscription.sh"
-  echo "Ничего не включено."
+  t "No tunnel config yet (config.json): copy your subscription link and run $D/set-subscription.sh first" "Нет конфигурации туннеля (config.json): сначала скопируйте ссылку подписки и запустите $D/set-subscription.sh"
+  t "Nothing was turned on." "Ничего не включено."
   exit 1
 fi
 services() { networksetup -listallnetworkservices </dev/null | tail -n +2 | sed 's/^\*//'; }
@@ -43,8 +44,8 @@ fi
 services | while IFS= read -r s; do
   for kind in webproxy securewebproxy socksfirewallproxy; do
     if [[ $(networksetup -get$kind "$s" </dev/null | sed -n 's/^Enabled: //p') == Yes ]]; then
-      echo "Внимание: в «$s» включён ручной прокси ($kind), например «системный прокси» VPN-клиента."
-      echo "  PAC может взять приоритет: тогда остальной трафик браузеров пойдёт напрямую, мимо этого прокси."
+      t "Note: \"$s\" has a manual proxy on ($kind), e.g. a VPN app's \"system proxy\" mode." "Внимание: в «$s» включён ручной прокси ($kind), например «системный прокси» VPN-клиента."
+      t "  The PAC file may take priority: other browser traffic would then go direct, bypassing that proxy." "  PAC может взять приоритет: тогда остальной трафик браузеров пойдёт напрямую, мимо этого прокси."
     fi
   done
   networksetup -setautoproxyurl "$s" "$PAC" </dev/null && networksetup -setautoproxystate "$s" on </dev/null
@@ -56,9 +57,9 @@ for i in 1 2 3 4 5 6 7 8; do
   sleep 1
 done
 if (( ! ok )); then
-  echo "ОШИБКА: PAC-сервер (127.0.0.1:2081) или Xray (127.0.0.1:2080) не отвечает. Туннель НЕ работает."
-  echo "Настройки прокси оставлены включёнными (не отменены). Смотрите $D/logs/xray.log и $D/logs/update.log,"
-  echo "затем повторите $D/enable.sh или выключите: $D/disable.sh"
+  t "ERROR: the PAC server (127.0.0.1:2081) or Xray (127.0.0.1:2080) does not answer. The tunnel is NOT working." "ОШИБКА: PAC-сервер (127.0.0.1:2081) или Xray (127.0.0.1:2080) не отвечает. Туннель НЕ работает."
+  t "Proxy settings stay on. See $D/logs/xray.log and $D/logs/update.log," "Настройки прокси оставлены включёнными (не отменены). Смотрите $D/logs/xray.log и $D/logs/update.log,"
+  t "then run $D/enable.sh again or turn it off: $D/disable.sh" "затем повторите $D/enable.sh или выключите: $D/disable.sh"
   exit 1
 fi
-echo "Включено. Перезапустите Claude Desktop (Cmd+Q и открыть снова)."
+t "On. Restart Claude Desktop (Cmd+Q, then open it again)." "Включено. Перезапустите Claude Desktop (Cmd+Q и открыть снова)."

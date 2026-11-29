@@ -1,29 +1,80 @@
+<p align="center">
+  <img src="assets/hero.svg" alt="claude-tunnel: Claude Desktop that keeps working when your VPN turns off" width="100%" />
+</p>
+
+<p align="center">
+  <strong>Language:</strong>
+  <a href="README.md">English</a> |
+  <a href="docs/ru/README.md">Русский</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/naletchik/claude-tunnel/actions/workflows/check.yml"><img src="https://github.com/naletchik/claude-tunnel/actions/workflows/check.yml/badge.svg" alt="CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license" /></a>
+  <img src="https://img.shields.io/badge/platform-macOS-000000?logo=apple&logoColor=white" alt="macOS" />
+  <img src="https://img.shields.io/badge/engine-Xray-E07856" alt="Xray" />
+  <a href="https://github.com/naletchik/claude-tunnel"><img src="https://img.shields.io/github/stars/naletchik/claude-tunnel?style=flat" alt="GitHub stars" /></a>
+</p>
+
+<p align="center"><a href="#install-in-3-minutes">Jump to install ↓</a></p>
+
 # claude-tunnel
 
-**Отдельный стабильный канал до Claude на macOS, независимый от VPN-клиента.**
+**A separate, stable path to Claude on your Mac that does not care what your VPN app is doing.**
 
-Claude Desktop (чат и вкладка Code) работает одинаково, когда VPN включён, выключен или переподключается. Ошибок «недоступно в вашем регионе» нет, страна выхода не прыгает, перелогиниваться не нужно. Остальной интернет идёт как обычно.
+Claude Desktop (chat and the Code tab) keeps working when your VPN is on, off or reconnecting: no "not available in your region" errors, no dropped replies, no forced re-logins. Everything else on your Mac works exactly as before.
 
+```text
+Claude Desktop ──► claude-tunnel (on your Mac) ──► your VPN provider's server ──► Claude ✓
+Everything else ──► straight to the internet, as before
+Your VPN app (Happ, v2rayN, Hiddify…) ──► does its own thing, Claude no longer depends on it
 ```
-Claude Desktop ──► локальный Xray на вашем Mac
-                     ├─ claude.ai / anthropic.com ──► сервер вашего VPN-провайдера ──► Claude
-                     └─ всё остальное ──► напрямую, как обычно
-VPN-клиент (Happ, v2rayN, Hiddify…) — работает сам по себе, на Claude не влияет
-```
 
-## Зачем
+> Set it up once. Turn your VPN on and off as much as you like.
 
-Обычно весь трафик идёт через VPN-клиент. Стоит выключить VPN (например, чтобы открыть банк) или переключить сервер, и Claude обрывает ответ, показывает ошибку региона или требует снова войти. Профили вида «AUTO / лучшая скорость» часто выбирают сервер случайно, и Claude видит, как вы «прыгаете» по странам.
+## Why
 
-claude-tunnel берёт серверы из **вашей же подписки** и держит для Claude один постоянный выход. Сам VPN-клиент можно включать и выключать как угодно.
+Usually all your traffic goes through the VPN app. The moment you turn the VPN off (say, to open your bank) or it switches servers, Claude cuts the reply mid-sentence, shows a region error or logs you out. "AUTO / best speed" profiles also hop between countries, and Claude sees you jumping around the world.
 
-## Что нужно
+claude-tunnel takes the servers from **your own VPN subscription** and keeps one steady exit just for Claude.
 
-- macOS (проверено на macOS 15, Apple Silicon; Intel должен работать, но не проверялся)
-- [Homebrew](https://brew.sh)
-- ссылка подписки VPN-провайдера (`https://…`) — та же, что вы добавляли в Happ / v2rayN / Hiddify. Поддерживаются подписки, которые отдают конфигурации Xray (так работает большинство провайдеров, совместимых с Happ), в том числе VLESS + Reality + xhttp
+| What you get | How |
+|---|---|
+| ✅ Claude works with the VPN **on** | Claude has its own path, separate from the VPN app |
+| ✅ Claude works with the VPN **off** | Same path, the VPN app is not needed |
+| ✅ No drops while the VPN **switches** | Tested: 90/90 requests succeeded while toggling the VPN |
+| ✅ The **same country and IP** every time | You pick a main server and a backup one |
+| ✅ The rest of the internet is **untouched** | Only Claude's addresses go through the tunnel |
+| ✅ **No leaks** | If the tunnel is down, Claude gets an error, never your real IP |
+| ✅ A **menu bar icon** tells you what to do | 🟢 🟡 🔴 ⚪ and step-by-step buttons when something breaks |
+| ✅ **Telegram** can use it too | Optional, one link |
 
-## Установка
+## Install in 3 minutes
+
+> [!IMPORTANT]
+> You need: a Mac, and **your VPN subscription link** (it starts with `https://…`). It is the link you once pasted into Happ, v2rayN or Hiddify. You can usually copy it again from your VPN provider's website or Telegram bot.
+
+### Never used the Terminal? Follow these steps
+
+1. **Copy your subscription link.** Open your VPN provider's website or bot, find "subscription link" (or "import link") and copy it. Keep it in the clipboard.
+2. **Open Terminal.** Press <kbd>⌘ Cmd</kbd> + <kbd>Space</kbd>, type `Terminal`, press <kbd>Enter</kbd>.
+3. **Paste this line and press Enter:**
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/naletchik/claude-tunnel/main/get.sh | zsh
+   ```
+
+4. **Answer the questions.** Press <kbd>Enter</kbd> each time; the default answer is the right one.
+   - If you do not have Homebrew yet, it installs it first and asks for your **Mac login password**. Nothing shows up while you type; that is normal.
+   - When asked for the subscription, just press <kbd>Enter</kbd>: the link is taken from your clipboard.
+   - "Turn the tunnel on now?" → <kbd>Enter</kbd>.
+   - "Restart Claude Desktop now?" → <kbd>Enter</kbd>.
+5. **Look at the menu bar** (top right, next to the clock). You should see **🟢**. Done.
+
+> [!TIP]
+> Copied something else in the meantime and the link was rejected? Copy the link again and press <kbd>Enter</kbd> once more. To skip this step for now, type `s`.
+
+### Prefer git?
 
 ```bash
 git clone https://github.com/naletchik/claude-tunnel.git
@@ -31,84 +82,127 @@ cd claude-tunnel
 ./install.sh
 ```
 
-Установщик:
-1. ставит Xray и SwiftBar (значок в строке меню);
-2. попросит скопировать ссылку подписки в буфер обмена и нажать Enter: проверит её и выберет серверы;
-3. спросит, включить ли туннель;
-4. в конце перезапустите Claude Desktop (Cmd+Q и открыть снова).
+Running the installer again updates claude-tunnel and keeps your subscription, chosen server and on/off state.
 
-Готово: в строке меню появится значок 🟢.
+## Using it
 
-Повторный `./install.sh` обновляет скрипты и сохраняет подписку, выбранный сервер и состояние «включено/выключено».
+Everything lives in the **menu bar icon**:
 
-## Как пользоваться
+| Icon | Means | What to do |
+|---|---|---|
+| 🟢 | Everything works. Inside the menu: the country and IP Claude sees, and the current server | Nothing |
+| 🟡 | Works, with a warning: the main server is down and Claude uses the backup, or the subscription has not updated for a day | Open the menu, it shows the button to press |
+| 🔴 | No connection | Press the buttons at the top of the menu, in order |
+| ⚪ | The tunnel is off, Claude goes through your VPN app as before | "Turn the tunnel on" if you want it |
 
-Всё управление — **через значок в строке меню** (рядом с часами):
+When something goes wrong, the top of the menu says **what happened** and **which buttons to press, in order**. You also get a macOS notification when the icon turns 🟡 or 🔴.
 
-| Значок | Значит |
-|---|---|
-| 🟢 | Всё работает. Внутри меню: страна и IP, через которые Claude вас видит, текущий сервер |
-| 🟡 | Работает, но с предупреждением: основной сервер недоступен и Claude идёт через запасной, или подписка давно не обновлялась |
-| 🔴 | Канала нет |
-| ⚪ | Туннель выключен, Claude идёт через VPN-клиент, как раньше |
+Menu buttons: restart the tunnel, change the main server, update the subscription, paste a new subscription link, turn the tunnel off (back to how it was), restart Claude Desktop, open logs, open the help page.
 
-Когда что-то не так, вверху меню написано **что случилось** и **какие кнопки нажать по порядку**. При смене цвета на 🟡 или 🔴 приходит уведомление.
+The menu speaks English or Russian, following your macOS language. To force one: `echo ru > ~/.config/claude-tunnel/lang` (or `en`).
 
-Кнопки меню: перезапустить туннель, сменить основной сервер, обновить подписку, вставить новую ссылку подписки, выключить туннель (вернуть как было), перезапустить Claude Desktop, открыть логи и памятку.
+Something broken? See **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)**.
 
-Подробная памятка: [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
-
-### Из терминала
+<details>
+<summary><strong>Terminal commands</strong> (optional, everything is also in the menu)</summary>
 
 ```bash
-~/.config/claude-tunnel/status.sh                     # где Claude вас видит
-~/.config/claude-tunnel/pin.sh                        # список серверов
-~/.config/claude-tunnel/pin.sh Germany-1 Finland-1    # закрепить основной и запасной сервер
-~/.config/claude-tunnel/set-subscription.sh           # новая ссылка подписки из буфера обмена
-~/.config/claude-tunnel/disable.sh                    # выключить и вернуть настройки как было
-~/.config/claude-tunnel/enable.sh                     # включить
+~/.config/claude-tunnel/status.sh                     # where Claude sees you
+~/.config/claude-tunnel/pin.sh                        # list servers
+~/.config/claude-tunnel/pin.sh Germany-1 Finland-1    # pin a main and a backup server
+~/.config/claude-tunnel/set-subscription.sh           # new subscription link from the clipboard
+~/.config/claude-tunnel/disable.sh                    # turn off and restore settings
+~/.config/claude-tunnel/enable.sh                     # turn on
 ```
 
-### Telegram и другие приложения
+</details>
 
-Порт `127.0.0.1:2083` (SOCKS5) пускает **весь** трафик приложения через тот же сервер. В Telegram: Настройки → Данные и память → Прокси (или Продвинутые → Тип соединения) → добавить SOCKS5 `127.0.0.1`, порт `2083`. Можно открыть ссылку `tg://socks?server=127.0.0.1&port=2083`. Звонки через этот вход, скорее всего, работать не будут.
+<details>
+<summary><strong>Telegram and other apps</strong></summary>
 
-## Как это устроено
+Port `127.0.0.1:2083` (SOCKS5) sends **all** of an app's traffic through the same server. The easiest way for Telegram: open this link on your Mac and press "Connect":
 
-- **Xray** — то же ядро, что у Happ. Его соединения идут через физический сетевой интерфейс Mac, в обход туннеля VPN-клиента, поэтому они не зависят от того, включён ли VPN.
-- **Серверы из подписки** обновляются при входе в систему и каждые 6 часов. Новый список применяется, только если прошёл проверку; иначе остаётся последний рабочий. Серверы в регионах, где Claude недоступен (RU, CN, HK, BY, IR и др.), отбрасываются.
-- **Закреплённый сервер.** Claude ходит через основной сервер, пока он жив, и через фиксированный запасной, если основной умер. IP не меняется после перезапусков.
-- **Без утечек.** Если канал недоступен, Claude не уходит в интернет напрямую с вашего IP: он получает ошибку соединения.
-- **Как подключается Claude Desktop:** окно приложения использует системный PAC-файл, только для доменов Claude; вкладка Code — переменные `HTTPS_PROXY`/`HTTP_PROXY`.
+```text
+tg://socks?server=127.0.0.1&port=2083
+```
 
-Подробнее: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+Or by hand: Telegram → Settings → Data and Storage → Proxy → add SOCKS5 `127.0.0.1`, port `2083`. Calls will most likely not work through this proxy.
 
-## Ограничения
+</details>
 
-- Если **сменили сеть** (Wi-Fi ↔ кабель), нажмите «Перезапустить туннель» в меню.
-- Пока туннель включён, **прочий трафик вкладки Code** (git, npm, скачивания) идёт напрямую, а не через VPN-клиент.
-- Подписки, которые отдают **только список ссылок** `vless://…` (без конфигураций Xray), пока не поддерживаются.
-- Работает только на этом Mac. Телефон не затрагивается.
+## FAQ
 
-## Удаление
+<details>
+<summary><strong>Do I still need my VPN app?</strong></summary>
+
+Yes, for everything except Claude. claude-tunnel only uses the servers from your subscription; it does not replace the app. Keep your subscription paid.
+
+</details>
+
+<details>
+<summary><strong>Which VPN providers work?</strong></summary>
+
+Providers whose subscription link returns Xray configs. That covers most providers that work with Happ, including VLESS + Reality + xhttp servers. Subscriptions that are only a list of `vless://…` links are not supported yet.
+
+</details>
+
+<details>
+<summary><strong>Is my subscription link sent anywhere?</strong></summary>
+
+No. It stays in `~/.config/claude-tunnel` on your Mac (readable only by you) and is used only to download your server list from your provider.
+
+</details>
+
+<details>
+<summary><strong>I changed Wi-Fi and Claude stopped working</strong></summary>
+
+Click the icon → **Restart the tunnel**. It picks up the new network.
+
+</details>
+
+<details>
+<summary><strong>How do I undo everything?</strong></summary>
+
+Click the icon → **Turn the tunnel off (back to how it was)**. Your previous proxy settings come back. To remove it completely, see [Uninstall](#uninstall).
+
+</details>
+
+## How it works
+
+- **Xray**, the same engine Happ uses, runs locally. Its connections go out through your Mac's physical network card, past the VPN app's tunnel, so whether the VPN is on does not matter.
+- **Servers come from your subscription** and refresh at login and every 6 hours. A new list is used only after it passes a check; otherwise the last working one stays. Servers in regions where Claude is unavailable (RU, CN, HK, BY, IR and others) are skipped by name.
+- **Pinned server.** Claude uses the main server while it is alive and a fixed backup if it dies, so your IP stays the same across restarts.
+- **No leaks.** If the tunnel is down, Claude does not fall back to your direct connection; it gets a connection error.
+- **How Claude Desktop connects:** the app window uses a system PAC file that covers Claude's domains only; the Code tab uses `HTTPS_PROXY` / `HTTP_PROXY`.
+
+Details for developers: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
+## Limitations
+
+- After **changing networks** (Wi-Fi ↔ cable), press "Restart the tunnel".
+- While the tunnel is on, **other traffic from the Code tab** (git, npm, downloads) goes direct, not through the VPN app.
+- Subscriptions that only return `vless://…` links are not supported yet.
+- Works on this Mac only. Your phone is not affected.
+
+## Uninstall
 
 ```bash
-./uninstall.sh                     # выключает туннель, возвращает настройки прокси, удаляет службы
-rm -rf ~/.config/claude-tunnel     # по желанию: подписка, логи, настройки
+~/.config/claude-tunnel/uninstall.sh   # turns the tunnel off, restores proxy settings, removes the services
+rm -rf ~/.config/claude-tunnel         # optional: subscription, logs, settings
 ```
 
-SwiftBar и Xray удаляются отдельно: `brew uninstall --cask swiftbar`, `brew uninstall xray`.
+SwiftBar and Xray are removed separately: `brew uninstall --cask swiftbar`, `brew uninstall xray`.
 
-## Безопасность и приватность
+## Security and privacy
 
-- Ссылка подписки и ключи серверов хранятся только у вас в `~/.config/claude-tunnel` (права 0600), никуда не отправляются и не попадают в git.
-- Ссылка передаётся `curl` через stdin и не видна в списке процессов.
-- Локальные порты (2080, 2081, 2083) слушают только `127.0.0.1`.
+- The subscription link and server keys are stored only in `~/.config/claude-tunnel` (mode 0600), never sent anywhere else and never committed to git.
+- The link is passed to `curl` through stdin, so it does not show up in the process list.
+- Local ports (2080, 2081, 2083) listen on `127.0.0.1` only.
 
-## Ответственность
+## Disclaimer
 
-Это инструмент для стабильного сетевого подключения. Вы сами отвечаете за соблюдение [условий использования Anthropic](https://www.anthropic.com/legal/consumer-terms), правил вашего VPN-провайдера и законов вашей страны. Проект не связан с Anthropic.
+This is a tool for a stable network connection. You are responsible for following [Anthropic's terms of use](https://www.anthropic.com/legal/consumer-terms), your VPN provider's rules and the laws of your country. This project is not affiliated with Anthropic.
 
-## Лицензия
+## License
 
 [MIT](LICENSE)

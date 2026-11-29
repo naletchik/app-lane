@@ -30,7 +30,7 @@ acquire() {
 waited=0
 until acquire; do
   if (( WAIT && waited < 180 )); then sleep 2; (( waited += 2 )); continue; fi
-  if (( WAIT )); then log "Другое обновление всё ещё выполняется (ждали ${waited} с), пропущено."; exit 75; fi
+  if (( WAIT )); then log "another update is still running (waited ${waited} s), skipped"; exit 75; fi
   log "another update is running, skipped"; exit 0
 done
 print $$ > $LOCK/pid
@@ -69,11 +69,11 @@ if [[ -s $URLSRC ]]; then
   rm -f $SUBTMP
   if [[ -n $got ]]; then
     if [[ -n $CAND ]]; then cp $CAND $D/subscription.url.tmp.$$ && mv $D/subscription.url.tmp.$$ $D/subscription.url; fi
-    log "Подписка обновлена ($got)"
+    log "Subscription updated ($got)"
   elif [[ -n $CAND ]]; then
-    log "ОШИБКА: по новой ссылке не удалось получить рабочие серверы. Прежняя ссылка сохранена."; exit 2
+    log "ERROR: the new subscription link gave no working servers, the previous link is kept"; exit 2
   else
-    log "ВНИМАНИЕ: подписку обновить не удалось, используется последняя рабочая копия"
+    log "WARNING: subscription update failed, using the last working copy"
   fi
 fi
 
@@ -91,9 +91,9 @@ if launchctl print $LABEL >/dev/null 2>&1; then
     if [[ -f $D/config.json.bak ]]; then
       cp -p $D/config.json.bak $D/config.json
       launchctl kickstart -k $LABEL
-      log "ОШИБКА: Xray не запустился с новой конфигурацией, возвращена предыдущая (откат). Новая конфигурация будет пробоваться снова при следующем обновлении."
+      log "ERROR: Xray did not start with the new config, rolled back to the previous one (the new one will be retried at the next update)"
     else
-      log "ОШИБКА: Xray не запустился с новой конфигурацией, отката нет (предыдущей копии не было)."
+      log "ERROR: Xray did not start with the new config and there is no previous copy to roll back to"
     fi
   fi
 else log "proxy agent not loaded (tunnel off), config saved"; fi

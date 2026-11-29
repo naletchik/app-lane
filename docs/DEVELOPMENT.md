@@ -1,80 +1,83 @@
-# Для разработчиков
+# For developers
 
-## Архитектура
+## Architecture
 
 ```
-Claude Desktop (окно)  ──PAC──┐
-Claude Code (вкладка)  ──HTTPS_PROXY──┤
-                                      ▼
+Claude Desktop (window)  ──PAC──┐
+Claude Code (Code tab)   ──HTTPS_PROXY──┤
+                                        ▼
                      Xray 127.0.0.1:2080 (HTTP)
                        ├─ claude.ai, claude.com, anthropic.com, claudeusercontent.com, claude.site
-                       │     └─► балансировщик: закреплённый сервер → запасной (burst observatory, проба раз в 30 с)
-                       └─ всё остальное ─► напрямую
-                     Xray 127.0.0.1:2083 (SOCKS5) ─► всё через сервер (подписка при блокировке сайта провайдера, Telegram)
-Исходящие соединения Xray привязаны к физическому интерфейсу (sockopt.interface) → мимо TUN VPN-клиента.
-DNS серверов — собственный DNS Xray (8.8.8.8, 1.1.1.1), а не fake-ip VPN-клиента.
+                       │     └─► balancer: pinned server → backup (burst observatory, probe every 30 s)
+                       └─ everything else ─► direct
+                     Xray 127.0.0.1:2083 (SOCKS5) ─► everything via the server (subscription fetch when the provider's site is blocked, Telegram)
+Xray's outbound sockets are bound to the physical interface (sockopt.interface) → they bypass the VPN app's TUN.
+Server names resolve through Xray's own DNS (8.8.8.8, 1.1.1.1), not the VPN app's fake-ip DNS.
 ```
 
-Службы launchd (`~/Library/LaunchAgents/local.claude-tunnel.*.plist`):
+launchd agents (`~/Library/LaunchAgents/local.claude-tunnel.*.plist`):
 
-| Служба | Что делает |
+| Agent | What it does |
 |---|---|
-| `proxy` | `run.sh`: подставляет текущий физический интерфейс в конфиг и запускает Xray (KeepAlive) |
-| `pac` | `python3 -m http.server` на 127.0.0.1:2081 раздаёт `proxy.pac` |
-| `env` | `launchctl setenv HTTPS_PROXY/HTTP_PROXY/NO_PROXY` при входе в систему |
-| `update` | `update.sh` при входе и каждые 6 часов |
+| `proxy` | `run.sh`: puts the current physical interface into the config and starts Xray (KeepAlive) |
+| `pac` | `python3 -m http.server` on 127.0.0.1:2081 serves `proxy.pac` |
+| `env` | `launchctl setenv HTTPS_PROXY/HTTP_PROXY/NO_PROXY` at login |
+| `update` | `update.sh` at login and every 6 hours |
 
-## Файлы
+## Files
 
-| Файл | Назначение |
+| File | Purpose |
 |---|---|
-| `src/make-config.py` | Собирает конфиг Xray из подписки (`--check-sub FILE`, `--out FILE`), фильтрует неподдерживаемые регионы, учитывает `pinned.txt` |
-| `src/update.sh` | Обновляет подписку и конфиг: проверка до замены, последняя рабочая копия, откат при неудачном старте, блокировка от параллельных запусков |
-| `src/run.sh` | Точка входа службы `proxy` |
-| `src/set-subscription.sh` | Новая ссылка подписки из буфера; сохраняется только после успешной проверки |
-| `src/enable.sh`, `src/disable.sh` | Включение и выключение: службы, системный PAC, env; сохранение и восстановление прежних настроек; состояние переживает перезагрузку |
-| `src/pin.sh` | Закрепление основного и запасного сервера |
-| `src/status.sh` | Состояние канала в терминале |
-| `src/menubar/claude-tunnel.30s.sh` | Плагин SwiftBar: значок и меню |
-| `src/menubar-action.sh` | Действия кнопок меню |
-| `src/pac/proxy.pac` | Только домены Claude → 127.0.0.1:2080, без DIRECT-фолбэка (fail-closed) |
-| `launchd/*.plist.in` | Шаблоны служб (`__DIR__` подставляет `install.sh`) |
+| `get.sh` | One-command installer: Homebrew if missing, downloads the `main` tarball, runs `install.sh` with the keyboard as stdin |
+| `install.sh` | Installs dependencies and files into `~/.config/claude-tunnel`, sets up SwiftBar, walks through subscription → turn on → restart Claude |
+| `src/i18n.sh` | `t "English" "Русский"`: interface language from `~/.config/claude-tunnel/lang` or the first macOS language |
+| `src/make-config.py` | Builds the Xray config from the subscription (`--check-sub FILE`, `--out FILE`), drops unsupported regions, honours `pinned.txt` |
+| `src/update.sh` | Refreshes the subscription and config: validation before replacing, last working copy, rollback on a failed start, lock against parallel runs. Log is English |
+| `src/run.sh` | Entry point of the `proxy` agent |
+| `src/set-subscription.sh` | New subscription link from the clipboard; saved only after a successful check |
+| `src/enable.sh`, `src/disable.sh` | On and off: agents, system PAC, env; saves and restores the previous settings; the state survives a reboot |
+| `src/pin.sh` | Pins the main and backup server |
+| `src/status.sh` | Tunnel state in the terminal |
+| `src/menubar/claude-tunnel.30s.sh` | SwiftBar plugin: icon and menu |
+| `src/menubar-action.sh` | Menu button actions |
+| `src/pac/proxy.pac` | Claude domains only → 127.0.0.1:2080, no DIRECT fallback (fail-closed) |
+| `launchd/*.plist.in` | Agent templates (`install.sh` fills in `__DIR__`) |
 
-Состояние и секреты (не в репозитории): `~/.config/claude-tunnel/{subscription.url, sub.cache, config.json, pinned.txt, *-backup.tsv, logs/}`, права 0600.
+State and secrets (not in the repo): `~/.config/claude-tunnel/{subscription.url, sub.cache, config.json, pinned.txt, lang, *-backup.tsv, logs/}`, mode 0600.
 
-## Критерии приёмки и результаты проверки
+## Acceptance criteria and test results
 
-| # | Критерий | Результат (macOS 15, Happ, провайдер с VLESS+xhttp+Reality) |
+| # | Criterion | Result (macOS 15, Happ, provider with VLESS+xhttp+Reality) |
 |---|---|---|
-| 1 | Claude работает при включённом VPN | ✅ |
-| 2 | Claude работает при выключенном VPN | ✅ прямой выход `RU`, Claude через туннель |
-| 3 | Переключение VPN не обрывает работу | ✅ 90/90 запросов успешны во время включения и выключения Happ |
-| 4 | Выход всегда в поддерживаемой стране и стабилен | ✅ |
-| 5 | Остальные сайты работают как раньше | ✅ |
-| 6 | Работает после перезагрузки | ⏳ проверен только цикл выключения и включения служб |
-| 7 | Выключается одной командой с восстановлением настроек | ✅ |
+| 1 | Claude works with the VPN on | ✅ |
+| 2 | Claude works with the VPN off | ✅ direct exit `RU`, Claude through the tunnel |
+| 3 | Toggling the VPN does not break anything | ✅ 90/90 requests succeeded while Happ was turned on and off |
+| 4 | The exit is always in a supported country and stable | ✅ |
+| 5 | Other sites work as before | ✅ |
+| 6 | Works after a reboot | ⏳ only the agents' off/on cycle was tested |
+| 7 | Turns off with one command and restores settings | ✅ |
 
-Закрепление сервера: после двух перезапусков выход тот же; 40/40 запросов сразу после рестарта через основной сервер. Переход на запасной при реальном отказе основного не проверялся.
+Pinning: after two restarts the exit stayed the same; 40/40 requests right after a restart went through the main server. Failover to the backup on a real failure of the main server has not been tested.
 
-## Решения и компромиссы
+## Decisions and trade-offs
 
-- **Xray, а не sing-box:** у многих провайдеров серверы на транспорте `xhttp`, которого нет в sing-box.
-- **Подписка в формате Xray JSON:** запрашивается с User-Agent `Happ/2.0`. Подписки, которые отдают только список ссылок `vless://`, пока не поддерживаются.
-- **Интерфейс определяется при старте Xray:** при смене сети нужен перезапуск туннеля (кнопка в меню).
-- **PAC:** если PAC-файл недоступен в момент старта Claude Desktop, Chromium идёт напрямую. Возможно в первые секунды после входа в систему.
-- **Прочий трафик вкладки Code** (git, npm) при включённом туннеле идёт напрямую, мимо VPN-клиента.
-- **Порты 2080/2083 без авторизации:** доступны только локальным программам.
+- **Xray, not sing-box:** many providers run servers on the `xhttp` transport, which sing-box lacks.
+- **Xray JSON subscriptions:** fetched with the `Happ/2.0` User-Agent. Subscriptions that only return `vless://` links are not supported yet.
+- **The interface is detected when Xray starts:** after a network change the tunnel needs a restart (menu button).
+- **PAC:** if the PAC file is unavailable when Claude Desktop starts, Chromium goes direct. Possible in the first seconds after login.
+- **Other Code-tab traffic** (git, npm) goes direct while the tunnel is on, bypassing the VPN app.
+- **Ports 2080/2083 have no auth:** reachable only by local programs.
 
-## Планы
+## Roadmap
 
-- Поддержка подписок со ссылками `vless://` / `trojan://` / `ss://` (base64).
-- Несколько подписок (резерв на другого провайдера) и свои серверы.
-- Отключаемый access-лог Xray.
-- Отдельный вход для Telegram со звонками (UDP).
+- Subscriptions with `vless://` / `trojan://` / `ss://` links (base64).
+- Several subscriptions (a backup provider) and your own servers.
+- Optional Xray access log.
+- A separate Telegram entry with calls (UDP).
 
-## Проверки
+## Checks
 
 ```bash
-for f in src/*.sh src/menubar/*.sh install.sh uninstall.sh; do zsh -n $f; done
+for f in get.sh install.sh uninstall.sh src/*.sh src/menubar/*.sh; do zsh -n $f; done
 python3 -m py_compile src/make-config.py
 ```
