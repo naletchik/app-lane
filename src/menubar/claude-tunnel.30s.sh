@@ -61,13 +61,15 @@ if [[ $state != $prev && -n $prev ]]; then
 fi
 
 # --- render ----------------------------------------------------------------------------------------
-# compact title (one symbol) so the icon survives a crowded menu bar; details are inside the menu
-case $state in
-  green)  print "🟢" ;;
-  yellow) print "🟡" ;;
-  red)    print "🔴" ;;
-  off)    print "⚪" ;;
-esac
+# compact title (the logo's arch) so the icon survives a crowded menu bar; details are inside the menu.
+# All good / off: a template image macOS paints like system icons; warning / error: amber / red.
+# The icons come from install.sh (assets/menubar); without them, a colored circle.
+if [[ -r $D/icons/$state.png ]]; then
+  [[ $state == (green|off) ]] && kind=templateImage || kind=image
+  print -r -- " | $kind=$(base64 -i $D/icons/$state.png | tr -d '\n')"
+else
+  case $state in green) print "🟢" ;; yellow) print "🟡" ;; red) print "🔴" ;; off) print "⚪" ;; esac
+fi
 print -- "---"
 print "$(t 'Claude tunnel' 'Claude-туннель') | size=11 color=gray"
 

@@ -2,27 +2,27 @@
 
 English | [Русский](docs/ru/TROUBLESHOOTING.md)
 
-Start with the round icon (🟢🟡🔴⚪) in the menu bar, next to the clock. When something is wrong, the top of its menu says what happened and lists the buttons to press, in order.
+Start with the Claude Tunnel logo (a tunnel arch) in the menu bar, next to the clock. When something is wrong, the top of its menu says what happened and lists the buttons to press, in order.
 
 ## What the icon color means
 
 | Icon | Means | What to do |
 |---|---|---|
-| 🟢 | Everything works, Claude goes through the tunnel (the exit country is shown in the menu) | Nothing |
-| 🟡 | Works with a warning: the main server is down and Claude uses the backup (your IP changed), or the subscription has not updated for a while | Open the menu, it shows the exact button |
-| 🔴 | No connection, Claude is offline right now | Press the menu buttons from top to bottom |
-| ⚪ | The tunnel is off, Claude goes through your VPN app as before | "Turn the tunnel on" if you need it |
+| Plain (same color as the other icons), with a dot | Everything works, Claude goes through the tunnel (the exit country is shown in the menu) | Nothing |
+| Amber | Works with a warning: the main server is down and Claude uses the backup (your IP changed), or the subscription has not updated for a while | Open the menu, it shows the exact button |
+| Red | No connection, Claude is offline right now | Press the menu buttons from top to bottom |
+| Pale, no dot | The tunnel is off, Claude goes through your VPN app as before | "Turn the tunnel on" if you need it |
 
-macOS shows a notification from **Claude Tunnel** when the icon turns 🔴 or 🟡. No notifications? System Settings → Notifications → Claude Tunnel → Allow notifications.
+macOS shows a notification from **Claude Tunnel** when the icon turns red or amber. No notifications? System Settings → Notifications → Claude Tunnel → Allow notifications.
 
 ## Symptom → what to press
 
 | Symptom | What to press |
 |---|---|
-| Claude does not answer, "no connection", icon 🔴 | 1. **↻ Restart the tunnel**, wait 10–20 seconds. 2. Still broken: **⇄ Change the main server** to any other. 3. Still broken: **⟳ Update the subscription now**. 4. Still broken: **⏻ Turn the tunnel off** and turn your VPN app on: Claude goes through it as before |
+| Claude does not answer, "no connection", red icon | 1. **↻ Restart the tunnel**, wait 10–20 seconds. 2. Still broken: **⇄ Change the main server** to any other. 3. Still broken: **⟳ Update the subscription now**. 4. Still broken: **⏻ Turn the tunnel off** and turn your VPN app on: Claude goes through it as before |
 | Claude says "not available in your region" | **⇄ Change the main server**. Check the "Claude sees you in" line in the menu: the country must not be RU |
-| Icon 🟡 "working through the backup" | You can leave it, Claude works. To get your stable IP back, pick a live main server in **⇄ Change the main server** |
-| Icon 🟡 "the subscription has not updated" | **⟳ Update the subscription now**. If that fails, your provider may have changed the link: copy the new `https://…` link from the provider's website or bot and press **📋 New subscription link from the clipboard** |
+| Amber icon, "working through the backup" | You can leave it, Claude works. To get your stable IP back, pick a live main server in **⇄ Change the main server** |
+| Amber icon, "the subscription has not updated" | **⟳ Update the subscription now**. If that fails, your provider may have changed the link: copy the new `https://…` link from the provider's website or bot and press **📋 New subscription link from the clipboard** |
 | Your provider subscription expired or was renewed | Copy the current `https://…` link and press **📋 New subscription link from the clipboard** |
 | Everything is broken, I want it back the way it was | **⏻ Turn the tunnel off (back to how it was)**, then **🔄 Restart Claude Desktop**. Your macOS proxy settings return to what they were |
 | Turned the tunnel on or off | **🔄 Restart Claude Desktop**: the window and the Code tab read proxy settings only at startup |

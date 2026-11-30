@@ -21,6 +21,7 @@ mkdir -p $D/logs $D/pac $D/menubar $LA
 cp $REPO/src/*.sh $REPO/src/make-config.py $REPO/uninstall.sh $D/
 cp $REPO/TROUBLESHOOTING.md $D/TROUBLESHOOTING.md; cp $REPO/docs/ru/TROUBLESHOOTING.md $D/TROUBLESHOOTING.ru.md
 cp $REPO/src/menubar/*.sh $D/menubar/
+mkdir -p $D/icons; cp $REPO/assets/menubar/*.png $D/icons/   # menu bar status icons (outside menubar/: SwiftBar runs every file there)
 /usr/bin/python3 $D/make-config.py --pac $D/pac/proxy.pac >/dev/null   # Claude + the apps chosen in apps.txt
 chmod +x $D/*.sh $D/menubar/*.sh
 # "Claude Tunnel.app": sends the notifications under its own name and icon (plain notifications if it cannot be built)
@@ -64,7 +65,7 @@ if launchctl print-disabled $U | grep -q '"local.claude-tunnel.proxy" => disable
       read -r "?$(t 'Restart Claude Desktop now so it picks up the tunnel? [Y/n] ' 'Перезапустить Claude Desktop сейчас, чтобы он подхватил туннель? [Y/n] ')" a
       [[ $a != [nN]* ]] && { osascript -e 'quit app "Claude"'; sleep 3; open -a Claude; }
     fi
-    say "$(t 'All set. Look for 🟢 in the menu bar (next to the clock).' 'Всё готово. Ищите 🟢 в строке меню (рядом с часами).')"
+    say "$(t 'All set. Look for a tunnel arch with a dot in the menu bar (next to the clock).' 'Всё готово. Ищите арку тоннеля с точкой в строке меню (рядом с часами).')"
   fi
 fi
 say "$(t "Done. If something goes wrong: click the icon, or read $D/TROUBLESHOOTING.md" "Готово. Если что-то пойдёт не так: нажмите на значок или откройте $D/TROUBLESHOOTING.ru.md")"

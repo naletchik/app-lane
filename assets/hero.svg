@@ -35,9 +35,9 @@
   <text x="495" y="362" text-anchor="middle" font-size="17" fill="#c9a996">VPN on · VPN off · VPN switching — same stable exit</text>
   <g transform="translate(985 70)">
     <rect width="160" height="230" rx="16" fill="#f7f3f0"/>
-    <text x="20" y="44" font-size="30">🟢</text><text x="64" y="42" font-size="17" fill="#222">Works</text>
-    <text x="20" y="96" font-size="30">🟡</text><text x="64" y="94" font-size="17" fill="#222">Backup</text>
-    <text x="20" y="148" font-size="30">🔴</text><text x="64" y="146" font-size="17" fill="#222">Fix it</text>
-    <text x="20" y="200" font-size="30">⚪</text><text x="64" y="198" font-size="17" fill="#222">Off</text>
+    <g transform="translate(16 15) scale(0.056) translate(-226 -240)"><circle cx="512" cy="630" r="64" fill="#1d1d1f"/><path d="M292 790 V520 A220 220 0 0 1 732 520 V790" fill="none" stroke="#1d1d1f" stroke-width="76" stroke-linecap="round"/></g><text x="64" y="42" font-size="17" fill="#222">Works</text>
+    <g transform="translate(16 67) scale(0.056) translate(-226 -240)"><circle cx="512" cy="630" r="64" fill="#d9a13b"/><path d="M292 790 V520 A220 220 0 0 1 732 520 V790" fill="none" stroke="#d9a13b" stroke-width="76" stroke-linecap="round"/></g><text x="64" y="94" font-size="17" fill="#222">Backup</text>
+    <g transform="translate(16 119) scale(0.056) translate(-226 -240)"><circle cx="512" cy="630" r="64" fill="#d9564b"/><path d="M292 790 V520 A220 220 0 0 1 732 520 V790" fill="none" stroke="#d9564b" stroke-width="76" stroke-linecap="round"/></g><text x="64" y="146" font-size="17" fill="#222">Fix it</text>
+    <g transform="translate(16 171) scale(0.056) translate(-226 -240)"><path d="M292 790 V520 A220 220 0 0 1 732 520 V790" fill="none" stroke="#1d1d1f" stroke-opacity="0.38" stroke-width="76" stroke-linecap="round"/></g><text x="64" y="198" font-size="17" fill="#222">Off</text>
   </g>
 </svg>
