@@ -22,6 +22,14 @@ cp $REPO/src/*.sh $REPO/src/make-config.py $REPO/uninstall.sh $D/
 cp $REPO/TROUBLESHOOTING.md $D/TROUBLESHOOTING.md; cp $REPO/docs/ru/TROUBLESHOOTING.md $D/TROUBLESHOOTING.ru.md
 cp $REPO/src/pac/proxy.pac $D/pac/; cp $REPO/src/menubar/*.sh $D/menubar/
 chmod +x $D/*.sh $D/menubar/*.sh
+# "Claude Tunnel.app": sends the notifications under its own name and icon (plain notifications if it cannot be built)
+if zsh $REPO/src/notifier/build.sh $D 2>/dev/null; then
+  source $D/notify.sh
+  ct_notify "Claude Tunnel" "$(t 'Notifications are on. If macOS asks, press Allow.' 'Уведомления включены. Если macOS спросит — нажмите «Разрешить».')"
+else
+  t "   Could not build the notifier (no Xcode Command Line Tools): notifications will look plain." \
+    "   Не удалось собрать уведомлялку (нет Xcode Command Line Tools): уведомления будут простыми."
+fi
 for f in $REPO/launchd/*.plist.in; do
   label=${${f:t}%.plist.in}
   # first install: off until enable.sh. Re-install (upgrade): keep the user's on/off state.
