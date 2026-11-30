@@ -27,6 +27,9 @@ macOS shows a notification when the icon turns 🔴 or 🟡.
 | Everything is broken, I want it back the way it was | **⏻ Turn the tunnel off (back to how it was)**, then **🔄 Restart Claude Desktop**. Your macOS proxy settings return to what they were |
 | Turned the tunnel on or off | **🔄 Restart Claude Desktop**: the window and the Code tab read proxy settings only at startup |
 | Changed networks (Wi-Fi ↔ cable, another hotspot) and Claude dropped | **↻ Restart the tunnel**: it finds the network card again |
+| Codex, Antigravity or bb says "not available in your region" | Icon → **🧩 Apps through the tunnel**: tick that app (✓), then quit it (Cmd+Q) and open it again |
+| Ticked an app, nothing changed | Quit that app completely (Cmd+Q) and open it again: apps read proxy settings at startup. Still broken: **↻ Restart the tunnel** |
+| Antigravity cannot sign in to Google with the tunnel on | Untick **Antigravity** in **🧩 Apps through the tunnel**, restart Antigravity, sign in, then tick it again |
 | No icon in the menu bar | Start SwiftBar (Applications → SwiftBar). With a crowded menu bar the icon may hide behind the notch: quit a few menu bar apps |
 
 ## If the menu did not help

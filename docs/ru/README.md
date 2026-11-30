@@ -89,6 +89,18 @@ cd claude-tunnel
 
 Когда что-то не так, вверху меню написано, **что случилось** и **какие кнопки нажать по порядку**. При смене цвета на 🟡 или 🔴 приходит уведомление.
 
+### Другие ИИ-приложения: Codex, Antigravity, bb
+
+Значок → **🧩 Приложения через туннель** → отметьте приложение. Затем закройте его (Cmd+Q) и откройте снова. Claude включён всегда. Через туннель идёт только сервис самого приложения, остальной трафик не меняется:
+
+| Пункт меню | Что идёт через туннель | Почему так |
+|---|---|---|
+| Codex / ChatGPT (OpenAI) | `openai.com`, `chatgpt.com`, `oaistatic.com`, `oaiusercontent.com` | Приложение Codex (установлено как ChatGPT.app), Codex CLI и ChatGPT: API, вход, файлы |
+| Antigravity (Google) | `antigravity.google` и только адреса Gemini API: `cloudcode-pa`, `daily-cloudcode-pa`, `aicode`, `businessaicode`, `generativelanguage`, `aiplatform` `.googleapis.com` | Не весь `google.com`: иначе через туннель пошли бы Поиск, YouTube, Gmail и Карты. Вход в Google-аккаунт идёт как обычно |
+| bb (getbb.app) | `getbb.app` | Сайт и маркетплейс bb. Его агенты Claude Code и так идут через туннель; для агентов Codex отметьте ещё **Codex / ChatGPT** |
+
+Эти домены идут через туннель и в браузерах (например, chatgpt.com в Safari), а строка «Claude видит вас» по-прежнему проверяет только Claude.
+
 Язык меню — русский или английский, как в macOS. Выбрать вручную: `echo ru > ~/.config/claude-tunnel/lang` (или `en`).
 
 Что-то сломалось — **[памятка](TROUBLESHOOTING.md)**.

@@ -27,6 +27,26 @@ case $1 in
   off)      $D/disable.sh >/dev/null; note "$(t 'Tunnel is off' 'Туннель выключен')" "$(t 'Claude goes through your VPN app. Restart Claude Desktop (from the icon menu).' 'Claude идёт через VPN-клиент. Перезапустите Claude Desktop (в меню значка).')" ;;
   on)       if $D/enable.sh >/dev/null; then note "$(t 'Tunnel is on' 'Туннель включён')" "$(t 'Restart Claude Desktop (from the icon menu).' 'Перезапустите Claude Desktop (в меню значка).')"
             else note "$(t 'Tunnel did not turn on' 'Туннель не включился')" "$(t 'Open "What to do if it does not work" in the icon menu.' 'Откройте «Что делать, если не работает» в меню значка.')"; fi ;;
+  app)      # turn an app on/off in apps.txt, then rebuild the Xray config and PAC from the cached subscription
+            row=$(/usr/bin/python3 $D/make-config.py --apps | awk -F'\t' -v id="$2" '$1 == id') || exit 1
+            [[ -n $row ]] || exit 1
+            name=$(cut -f3 <<< "$row"); [[ $CT_LANG == ru ]] && name=$(cut -f4 <<< "$row")
+            dom=$(cut -f5 <<< "$row"); now=$(( 1 - $(cut -f2 <<< "$row") ))
+            AF=$D/apps.txt; prev=$(grep -v '^[[:space:]]*$' $AF 2>/dev/null)
+            { grep -vx -- "$2" <<< "$prev" | grep .; (( now )) && print -r -- "$2"; } > $AF.tmp.$$; mv $AF.tmp.$$ $AF
+            $D/update.sh --wait --rebuild >/dev/null; rc=$?
+            if (( rc == 75 )); then
+              print -r -- "$prev" > $AF.tmp.$$; mv $AF.tmp.$$ $AF
+              note "$name" "$(t 'Another update is running, try again in a couple of minutes' 'Идёт другое обновление, попробуйте через пару минут')"
+            elif grep -q "\"domain:$dom\"" $D/config.json 2>/dev/null; (( $? == 1 - now )) && \
+                 grep -q "\"$dom\"" $D/pac/proxy.pac 2>/dev/null; (( $? == 1 - now )); then
+              note "$name — $([[ $now == 1 ]] && t 'through the tunnel' 'через туннель' || t 'not through the tunnel' 'не через туннель')" \
+                   "$(t 'Quit the app (Cmd+Q) and open it again' 'Закройте приложение (Cmd+Q) и откройте снова')"
+            else  # put apps.txt back and make the PAC match it again (config.json may have been rolled back)
+              print -r -- "$prev" > $AF.tmp.$$; mv $AF.tmp.$$ $AF
+              /usr/bin/python3 $D/make-config.py --pac $D/pac/proxy.pac >/dev/null 2>&1
+              note "$name — $(t 'not changed' 'не изменено')" "$(t 'The tunnel config could not be rebuilt. Open logs from the icon menu.' 'Не удалось пересобрать настройки туннеля. Откройте логи в меню значка.')"
+            fi ;;
   help)     /usr/bin/open -a TextEdit $D/TROUBLESHOOTING$([[ $CT_LANG == ru ]] && print .ru).md ;;
   logs)     /usr/bin/open $D/logs ;;
   restart-claude) /usr/bin/osascript -e 'quit app "Claude"'; sleep 3; /usr/bin/open -a Claude ;;

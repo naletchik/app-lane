@@ -8,6 +8,7 @@ Claude Code (Code tab)   ──HTTPS_PROXY──┤
                                         ▼
                      Xray 127.0.0.1:2080 (HTTP)
                        ├─ claude.ai, claude.com, anthropic.com, claudeusercontent.com, claude.site
+                       │  + domains of the apps chosen in apps.txt (openai, google, bb; see APPS in make-config.py)
                        │     └─► balancer: pinned server → backup (burst observatory, probe every 30 s)
                        └─ everything else ─► direct
                      Xray 127.0.0.1:2083 (SOCKS5) ─► everything via the server (subscription fetch when the provider's site is blocked, Telegram)
@@ -31,8 +32,8 @@ launchd agents (`~/Library/LaunchAgents/local.claude-tunnel.*.plist`):
 | `get.sh` | One-command installer: Homebrew if missing, downloads the `main` tarball, runs `install.sh` with the keyboard as stdin |
 | `install.sh` | Installs dependencies and files into `~/.config/claude-tunnel`, sets up SwiftBar, walks through subscription → turn on → restart Claude |
 | `src/i18n.sh` | `t "English" "Русский"`: interface language from `~/.config/claude-tunnel/lang` or the first macOS language |
-| `src/make-config.py` | Builds the Xray config from the subscription (`--check-sub FILE`, `--out FILE`), drops unsupported regions, honours `pinned.txt` |
-| `src/update.sh` | Refreshes the subscription and config: validation before replacing, last working copy, rollback on a failed start, lock against parallel runs. Log is English |
+| `src/make-config.py` | Builds the Xray config from the subscription (`--check-sub FILE`, `--out FILE`), drops unsupported regions, honours `pinned.txt`. Also the PAC (`--pac FILE`) and the app list for the menu (`--apps`). The `APPS` table is the one place with each app's domains |
+| `src/update.sh` | Refreshes the subscription and config (`--rebuild`: config and PAC only, after an app toggle): validation before replacing, last working copy, rollback on a failed start, lock against parallel runs. Log is English |
 | `src/run.sh` | Entry point of the `proxy` agent |
 | `src/set-subscription.sh` | New subscription link from the clipboard; saved only after a successful check |
 | `src/enable.sh`, `src/disable.sh` | On and off: agents, system PAC, env; saves and restores the previous settings; the state survives a reboot |
@@ -40,10 +41,10 @@ launchd agents (`~/Library/LaunchAgents/local.claude-tunnel.*.plist`):
 | `src/status.sh` | Tunnel state in the terminal |
 | `src/menubar/claude-tunnel.30s.sh` | SwiftBar plugin: icon and menu |
 | `src/menubar-action.sh` | Menu button actions |
-| `src/pac/proxy.pac` | Claude domains only → 127.0.0.1:2080, no DIRECT fallback (fail-closed) |
+| `~/.config/claude-tunnel/pac/proxy.pac` | Generated (install, every update): Claude + chosen apps → 127.0.0.1:2080, no DIRECT fallback (fail-closed); written only together with a config that passed `xray run -test` |
 | `launchd/*.plist.in` | Agent templates (`install.sh` fills in `__DIR__`) |
 
-State and secrets (not in the repo): `~/.config/claude-tunnel/{subscription.url, sub.cache, config.json, pinned.txt, lang, *-backup.tsv, logs/}`, mode 0600.
+State and secrets (not in the repo): `~/.config/claude-tunnel/{subscription.url, sub.cache, config.json, pinned.txt, apps.txt, lang, *-backup.tsv, logs/}`, mode 0600.
 
 ## Acceptance criteria and test results
 
@@ -66,6 +67,7 @@ Pinning: after two restarts the exit stayed the same; 40/40 requests right after
 - **The interface is detected when Xray starts:** after a network change the tunnel needs a restart (menu button).
 - **PAC:** if the PAC file is unavailable when Claude Desktop starts, Chromium goes direct. Possible in the first seconds after login.
 - **Other Code-tab traffic** (git, npm) goes direct while the tunnel is on, bypassing the VPN app.
+- **Other AI apps go by domain, not by process.** An app's domains go to the tunnel for every program (browsers too). Electron apps (Codex, Antigravity, bb) follow the system PAC; their CLI parts (codex-cli, Antigravity's language_server, bb's agents with `--use-env-proxy`) follow `HTTPS_PROXY`, which already points at Xray for every GUI app, so Xray's routing decides. For Google the set is the Antigravity/Gemini API hosts only; sign-in (`accounts.google.com`, `oauth2.googleapis.com`) stays direct because routing all of Google would move Search, YouTube and Gmail too. The menu's region check stays about Claude.
 - **Ports 2080/2083 have no auth:** reachable only by local programs.
 
 ## Roadmap

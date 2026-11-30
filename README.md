@@ -99,6 +99,18 @@ When something goes wrong, the top of the menu says **what happened** and **whic
 
 Menu buttons: restart the tunnel, change the main server, update the subscription, paste a new subscription link, turn the tunnel off (back to how it was), restart Claude Desktop, open logs, open the help page.
 
+### Other AI apps: Codex, Antigravity, bb
+
+Click the icon → **🧩 Apps through the tunnel** and tick an app. Then quit that app (Cmd+Q) and open it again. Claude is always on. Only the app's own service goes through the tunnel, the rest of your traffic is unchanged:
+
+| Menu item | Goes through the tunnel | Why this set |
+|---|---|---|
+| Codex / ChatGPT (OpenAI) | `openai.com`, `chatgpt.com`, `oaistatic.com`, `oaiusercontent.com` | The Codex app (installed as ChatGPT.app), Codex CLI and ChatGPT: API, sign-in, files |
+| Antigravity (Google) | `antigravity.google` and the Gemini API hosts only: `cloudcode-pa`, `daily-cloudcode-pa`, `aicode`, `businessaicode`, `generativelanguage`, `aiplatform` `.googleapis.com` | Not all of `google.com`: that would move Search, YouTube, Gmail and Maps to the tunnel too. Google sign-in stays on your normal connection |
+| bb (getbb.app) | `getbb.app` | bb's own site and marketplace. Its Claude Code agents already use the tunnel; for its Codex agents also tick **Codex / ChatGPT** |
+
+These domains go through the tunnel in your browsers too (for example chatgpt.com in Safari), and the "Claude sees you in" line still checks Claude only.
+
 The menu speaks English or Russian, following your macOS language. To force one: `echo ru > ~/.config/claude-tunnel/lang` (or `en`).
 
 Something broken? See **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)**.

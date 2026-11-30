@@ -110,6 +110,13 @@ else
   act "📋 $(t 'New subscription link from the clipboard' 'Новая ссылка подписки из буфера')" newsub
   act "⏻ $(t 'Turn the tunnel off (back to how it was)' 'Выключить туннель (вернуть как было)')" off
 fi
+# other apps whose service also goes through the tunnel (apps.txt); Claude is always on
+print "🧩 $(t 'Apps through the tunnel' 'Приложения через туннель')"
+print -r -- "--✓ Claude ($(t always всегда)) | color=gray"
+/usr/bin/python3 $D/make-config.py --apps 2>/dev/null | while IFS=$'\t' read -r id on en ru dom; do
+  act "--$([[ $CT_LANG == ru ]] && print -r -- "$ru" || print -r -- "$en")$( (( on )) && print ' ✓')" app $id
+done
+print -r -- "--$(t 'After a change, restart that app' 'После переключения перезапустите это приложение') | size=11 color=gray"
 print -- "---"
 act "❓ $(t 'What to do if it does not work' 'Что делать, если не работает')" help
 act "📄 $(t 'Open logs' 'Открыть логи')" logs

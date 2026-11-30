@@ -20,7 +20,8 @@ say "$(t 'Copying files to' 'Копирую файлы в') $D"
 mkdir -p $D/logs $D/pac $D/menubar $LA
 cp $REPO/src/*.sh $REPO/src/make-config.py $REPO/uninstall.sh $D/
 cp $REPO/TROUBLESHOOTING.md $D/TROUBLESHOOTING.md; cp $REPO/docs/ru/TROUBLESHOOTING.md $D/TROUBLESHOOTING.ru.md
-cp $REPO/src/pac/proxy.pac $D/pac/; cp $REPO/src/menubar/*.sh $D/menubar/
+cp $REPO/src/menubar/*.sh $D/menubar/
+/usr/bin/python3 $D/make-config.py --pac $D/pac/proxy.pac >/dev/null   # Claude + the apps chosen in apps.txt
 chmod +x $D/*.sh $D/menubar/*.sh
 for f in $REPO/launchd/*.plist.in; do
   label=${${f:t}%.plist.in}

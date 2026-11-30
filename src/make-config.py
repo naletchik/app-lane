@@ -2,11 +2,30 @@
 """Build the Xray config for the Claude-only tunnel from the provider's Happ subscription (Xray JSON list).
   make-config.py --check-sub FILE   exit 0 if FILE yields >=1 usable server
   make-config.py --out FILE         build from sub.cache into FILE
+  make-config.py --pac FILE         write the PAC file for Claude + the apps chosen in apps.txt
+  make-config.py --apps             list the optional apps: id, on (1/0), English name, Russian name, first domain (tab-separated)
 The physical interface is a placeholder (__IFACE__), filled in by run.sh at start. Secrets are never printed."""
 import copy, json, pathlib, re, sys
 
 DIR = pathlib.Path.home() / ".config/claude-tunnel"
 CLAUDE = ["claude.ai", "claude.com", "anthropic.com", "claudeusercontent.com", "claude.site"]
+# Optional apps that can also go through the tunnel (menu bar: "Apps through the tunnel").
+# The choice is one id per line in apps.txt. Each entry lists whole domains (with subdomains) or exact
+# hosts, kept as narrow as the app allows: everything listed here also leaves via the tunnel in browsers.
+APPS = {
+    # Codex desktop app (ChatGPT.app), Codex CLI, ChatGPT: API, sign-in, web assets
+    "openai": ("Codex / ChatGPT (OpenAI)", "Codex / ChatGPT (OpenAI)",
+               ["openai.com", "chatgpt.com", "oaistatic.com", "oaiusercontent.com"]),
+    # Antigravity: only its own site and the Gemini/Cloud Code API hosts, not google.com or googleapis.com
+    # as a whole (that would move Search, YouTube, Gmail, Maps etc. to the tunnel). Google sign-in stays direct.
+    "google": ("Antigravity (Google)", "Antigravity (Google)",
+               ["antigravity.google", "cloudcode-pa.googleapis.com", "daily-cloudcode-pa.googleapis.com",
+                "aicode.googleapis.com", "businessaicode.googleapis.com", "generativelanguage.googleapis.com",
+                "aiplatform.googleapis.com"]),
+    # bb (getbb.app): its own site/marketplace; its Claude Code agents already use the Claude domains,
+    # its Codex agents need the "openai" entry
+    "bb": ("bb (getbb.app)", "bb (getbb.app)", ["getbb.app"]),
+}
 FLAGS = ["🇷🇺", "🇨🇳", "🇭🇰", "🇮🇷", "🇰🇵", "🇧🇾", "🇸🇾", "🇨🇺", "🇲🇴"]
 WORDS = ["ru", "rus", "russia", "russian", "россия", "рф", "москва", "moscow", "china", "hongkong",
          "hong kong", "belarus", "беларусь", "iran"]
@@ -41,6 +60,36 @@ def servers(body):
         seen.add(key)
         out.append((name, o))
     return out
+
+
+def chosen_apps():
+    f = DIR / "apps.txt"
+    ids = [l.strip() for l in f.read_text().splitlines()] if f.exists() else []
+    return [a for a in APPS if a in ids]
+
+
+def tunnel_domains():
+    return CLAUDE + [d for a in chosen_apps() for d in APPS[a][2]]
+
+
+def pac():
+    doms = json.dumps(tunnel_domains())
+    return ("function FindProxyForURL(url, host) {\n"
+            f"  var d = {doms};\n"
+            "  for (var i = 0; i < d.length; i++) {\n"
+            '    if (host == d[i] || dnsDomainIs(host, "." + d[i])) return "PROXY 127.0.0.1:2080";\n'
+            "  }\n"
+            '  return "DIRECT";\n'
+            "}\n")
+
+
+def write_atomic(path, text, mode=0o600):
+    import os
+    tmp = path.with_name(path.name + f".tmp.{os.getpid()}")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+    with os.fdopen(fd, "w") as f:
+        f.write(text)
+    os.replace(tmp, path)
 
 
 def build(body):
@@ -92,7 +141,7 @@ def build(body):
             "rules": [
                 {"ip": PRIVATE, "outboundTag": "direct"},
                 {"inboundTag": ["in-all"], "balancerTag": "claude"},
-                {"domain": ["domain:" + d for d in CLAUDE], "balancerTag": "claude"},
+                {"domain": ["domain:" + d for d in tunnel_domains()], "balancerTag": "claude"},
                 {"network": "tcp,udp", "outboundTag": "direct"},
             ],
         },
@@ -108,13 +157,19 @@ def main():
         n = len(servers(pathlib.Path(a[1]).read_text(errors="replace")))
         print(f"OK: subscription has {n} usable servers" if n else "ERROR: no usable servers")
         sys.exit(0 if n else 1)
+    if a[:1] == ["--apps"]:
+        on = chosen_apps()
+        for k, (en, ru, doms) in APPS.items():
+            print(f"{k}\t{int(k in on)}\t{en}\t{ru}\t{doms[0]}")
+        return
+    if a[:1] == ["--pac"]:
+        write_atomic(pathlib.Path(a[1]), pac(), 0o644)  # served by the pac agent, holds no secrets
+        print("OK: PAC for Claude" + "".join(" + " + x for x in chosen_apps()))
+        return
     out = pathlib.Path(a[a.index("--out") + 1]) if "--out" in a else DIR / "config.new"
     cfg, names = build((DIR / "sub.cache").read_text(errors="replace"))
-    import os
-    fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        json.dump(cfg, f, indent=2, ensure_ascii=False)
-    print(f"OK: {len(names)} servers: " + ", ".join(names))
+    write_atomic(out, json.dumps(cfg, indent=2, ensure_ascii=False))
+    print(f"OK: {len(names)} servers: " + ", ".join(names))  # the menu parses this line: keep its format
 
 
 if __name__ == "__main__":

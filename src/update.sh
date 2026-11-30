@@ -8,13 +8,14 @@ umask 077
 mkdir -p $D/logs
 log() { print -r -- "$(date '+%F %T') $*" >> $LOG; [[ -t 1 ]] && print -r -- "$*"; return 0; }
 
-# Usage: update.sh [--wait] [--candidate FILE]
+# Usage: update.sh [--wait] [--rebuild] [--candidate FILE]
+#   --rebuild         only rebuild the config and PAC from the cached subscription (after a change in apps.txt)
 #   --wait            (interactive callers) wait up to 180 s for a running update instead of skipping; exit 75 if still busy
 #   --candidate FILE  FILE holds a new subscription URL: it replaces subscription.url only if it fetches and
 #                     validates; otherwise the old URL is kept and the exit code is 2
-WAIT=0; CAND=""
+WAIT=0; CAND=""; REBUILD=0
 while (( $# )); do
-  case $1 in --wait) WAIT=1 ;; --candidate) CAND=$2; shift ;; esac
+  case $1 in --wait) WAIT=1 ;; --rebuild) REBUILD=1 ;; --candidate) CAND=$2; shift ;; esac
   shift
 done
 
@@ -50,7 +51,7 @@ if [[ -f $SBLOG ]] && (( $(stat -f %z $SBLOG) > 1048576 )); then
 fi
 
 URLSRC=$D/subscription.url; [[ -n $CAND ]] && URLSRC=$CAND
-if [[ -s $URLSRC ]]; then
+if [[ -s $URLSRC ]] && (( ! REBUILD )); then
   URL=$(<$URLSRC); got=""
   URL=${URL//\\/\\\\}; URL=${URL//\"/\\\"}   # escape for curl config syntax
   for proxy in "" "socks5h://127.0.0.1:2083"; do
@@ -79,6 +80,9 @@ fi
 
 if ! out=$($PY $D/make-config.py --out $NEW 2>&1); then log "ERROR build: $out"; exit 0; fi
 if ! sed "s/__IFACE__/en0/g" $NEW > $NEW.t.json || ! $XR run -test -c $NEW.t.json >/dev/null 2>&1; then rm -f $NEW.t.json; log "ERROR: xray test failed, keeping old config"; exit 0; fi
+# PAC (Claude + apps.txt): system proxy for desktop apps. Written only with a config that passed the test,
+# so the two route the same domains. The pac agent serves the file as is: no restart needed.
+if ! out_pac=$($PY $D/make-config.py --pac $D/pac/proxy.pac 2>&1); then log "ERROR pac: $out_pac"; fi
 if [[ -f $D/config.json ]] && cmp -s $NEW $D/config.json; then log "no changes ($out)"; exit 0; fi
 [[ -f $D/config.json ]] && cp -p $D/config.json $D/config.json.bak && chmod 600 $D/config.json.bak
 mv $NEW $D/config.json

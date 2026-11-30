@@ -16,5 +16,7 @@ jobs:
           mkdir -p /tmp/ct && export HOME=/tmp/ct && mkdir -p $HOME/.config/claude-tunnel
           cp tests/sample-subscription.json $HOME/.config/claude-tunnel/sub.cache
           python3 src/make-config.py --check-sub tests/sample-subscription.json
+          printf 'openai\ngoogle\nbb\n' > $HOME/.config/claude-tunnel/apps.txt
           python3 src/make-config.py --out /tmp/c.json
+          mkdir -p /tmp/pac && python3 src/make-config.py --pac /tmp/pac/proxy.pac && grep -q '"getbb.app"' /tmp/pac/proxy.pac
           sed 's/__IFACE__/en0/g' /tmp/c.json > /tmp/t.json && xray run -test -c /tmp/t.json
