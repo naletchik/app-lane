@@ -28,6 +28,7 @@ macOS shows a notification from **Claude Tunnel** when the icon turns 🔴 or �
 | Turned the tunnel on or off | **🔄 Restart Claude Desktop**: the window and the Code tab read proxy settings only at startup |
 | Changed networks (Wi-Fi ↔ cable, another hotspot) and Claude dropped | **↻ Restart the tunnel**: it finds the network card again |
 | Codex, Antigravity or bb says "not available in your region" | Icon → **🧩 Apps through the tunnel**: tick that app (✓), then quit it (Cmd+Q) and open it again |
+| My AI app is not in the list | **➕ Add your own site…** in **🧩 Apps through the tunnel**, type its service address (for example `chat.mistral.ai`), restart the app |
 | Ticked an app, nothing changed | Quit that app completely (Cmd+Q) and open it again: apps read proxy settings at startup. Still broken: **↻ Restart the tunnel** |
 | Antigravity cannot sign in to Google with the tunnel on | Untick **Antigravity** in **🧩 Apps through the tunnel**, restart Antigravity, sign in, then tick it again |
 | No icon in the menu bar | Start SwiftBar (Applications → SwiftBar). With a crowded menu bar the icon may hide behind the notch: quit a few menu bar apps |
