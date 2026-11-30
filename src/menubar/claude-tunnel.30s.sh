@@ -116,6 +116,10 @@ print -r -- "--✓ Claude ($(t always всегда)) | color=gray"
 /usr/bin/python3 $D/make-config.py --apps 2>/dev/null | while IFS=$'\t' read -r id on en ru dom; do
   act "--$([[ $CT_LANG == ru ]] && print -r -- "$ru" || print -r -- "$en")$( (( on )) && print ' ✓')" app $id
 done
+for s in ${(f)"$(/usr/bin/python3 $D/make-config.py --sites 2>/dev/null)"}; do
+  print -r -- "--🌐 $s ✓"; act "----✕ $(t 'Remove from the tunnel' 'Убрать из туннеля')" site-del $s
+done
+act "--➕ $(t 'Add your own site…' 'Добавить свой сайт…')" site-add
 print -r -- "--$(t 'After a change, restart that app' 'После переключения перезапустите это приложение') | size=11 color=gray"
 print -- "---"
 act "❓ $(t 'What to do if it does not work' 'Что делать, если не работает')" help

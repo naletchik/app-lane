@@ -8,7 +8,7 @@ Claude Code (Code tab)   ──HTTPS_PROXY──┤
                                         ▼
                      Xray 127.0.0.1:2080 (HTTP)
                        ├─ claude.ai, claude.com, anthropic.com, claudeusercontent.com, claude.site
-                       │  + domains of the apps chosen in apps.txt (openai, google, bb; see APPS in make-config.py)
+                       │  + domains of the apps chosen in apps.txt (see APPS in make-config.py) + the user's sites.txt
                        │     └─► balancer: pinned server → backup (burst observatory, probe every 30 s)
                        └─ everything else ─► direct
                      Xray 127.0.0.1:2083 (SOCKS5) ─► everything via the server (subscription fetch when the provider's site is blocked, Telegram)
@@ -32,7 +32,7 @@ launchd agents (`~/Library/LaunchAgents/local.claude-tunnel.*.plist`):
 | `get.sh` | One-command installer: Homebrew if missing, downloads the `main` tarball, runs `install.sh` with the keyboard as stdin |
 | `install.sh` | Installs dependencies and files into `~/.config/claude-tunnel`, sets up SwiftBar, walks through subscription → turn on → restart Claude |
 | `src/i18n.sh` | `t "English" "Русский"`: interface language from `~/.config/claude-tunnel/lang` or the first macOS language |
-| `src/make-config.py` | Builds the Xray config from the subscription (`--check-sub FILE`, `--out FILE`), drops unsupported regions, honours `pinned.txt`. Also the PAC (`--pac FILE`) and the app list for the menu (`--apps`). The `APPS` table is the one place with each app's domains |
+| `src/make-config.py` | Builds the Xray config from the subscription (`--check-sub FILE`, `--out FILE`), drops unsupported regions, honours `pinned.txt`. Also the PAC (`--pac FILE`), the app and site lists for the menu (`--apps`, `--sites`), and `--norm-site` / `--covered` for "Add your own site" (strict domain check, so nothing else gets into the PAC). The `APPS` table is the one place with each app's domains |
 | `src/update.sh` | Refreshes the subscription and config (`--rebuild`: config and PAC only, after an app toggle): validation before replacing, last working copy, rollback on a failed start, lock against parallel runs. Log is English |
 | `src/run.sh` | Entry point of the `proxy` agent |
 | `src/set-subscription.sh` | New subscription link from the clipboard; saved only after a successful check |
@@ -44,7 +44,7 @@ launchd agents (`~/Library/LaunchAgents/local.claude-tunnel.*.plist`):
 | `~/.config/claude-tunnel/pac/proxy.pac` | Generated (install, every update): Claude + chosen apps → 127.0.0.1:2080, no DIRECT fallback (fail-closed); written only together with a config that passed `xray run -test` |
 | `launchd/*.plist.in` | Agent templates (`install.sh` fills in `__DIR__`) |
 
-State and secrets (not in the repo): `~/.config/claude-tunnel/{subscription.url, sub.cache, config.json, pinned.txt, apps.txt, lang, *-backup.tsv, logs/}`, mode 0600.
+State and secrets (not in the repo): `~/.config/claude-tunnel/{subscription.url, sub.cache, config.json, pinned.txt, apps.txt, sites.txt, lang, *-backup.tsv, logs/}`, mode 0600.
 
 ## Acceptance criteria and test results
 

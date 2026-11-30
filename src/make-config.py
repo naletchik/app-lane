@@ -4,6 +4,10 @@
   make-config.py --out FILE         build from sub.cache into FILE
   make-config.py --pac FILE         write the PAC file for Claude + the apps chosen in apps.txt
   make-config.py --apps             list the optional apps: id, on (1/0), English name, Russian name, first domain (tab-separated)
+  make-config.py --sites            list the user's own sites from sites.txt
+  make-config.py --listed DOMAIN    exit 0 if DOMAIN is in the tunnel list exactly
+  make-config.py --covered DOMAIN   exit 0 if DOMAIN already goes through the tunnel
+  make-config.py --norm-site TEXT   print TEXT as a clean domain (from a URL or host), exit 1 if it is not one
 The physical interface is a placeholder (__IFACE__), filled in by run.sh at start. Secrets are never printed."""
 import copy, json, pathlib, re, sys
 
@@ -25,7 +29,20 @@ APPS = {
     # bb (getbb.app): its own site/marketplace; its Claude Code agents already use the Claude domains,
     # its Codex agents need the "openai" entry
     "bb": ("bb (getbb.app)", "bb (getbb.app)", ["getbb.app"]),
+    "cursor": ("Cursor", "Cursor", ["cursor.sh", "cursor.com", "cursorapi.com"]),
+    "windsurf": ("Windsurf / Codeium", "Windsurf / Codeium", ["windsurf.com", "codeium.com", "codeiumdata.com"]),
+    # Copilot API only: github.com itself (sign-in, git) stays direct
+    "copilot": ("GitHub Copilot", "GitHub Copilot", ["githubcopilot.com", "copilot-proxy.githubusercontent.com"]),
+    # Gemini web/app and AI Studio, again without the rest of Google
+    "gemini": ("Gemini, AI Studio (Google)", "Gemini, AI Studio (Google)",
+               ["gemini.google.com", "aistudio.google.com", "alkalimakersuite-pa.clients6.google.com",
+                "generativelanguage.googleapis.com"]),
+    "perplexity": ("Perplexity", "Perplexity", ["perplexity.ai", "pplx.ai"]),
+    "grok": ("Grok (xAI)", "Grok (xAI)", ["grok.com", "x.ai"]),
+    "zed": ("Zed (AI)", "Zed (ИИ)", ["zed.dev"]),
 }
+# The user's own sites: one domain per line in sites.txt (menu: "Add your own site..."), subdomains included.
+SITE_RE = re.compile(r"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$")
 FLAGS = ["🇷🇺", "🇨🇳", "🇭🇰", "🇮🇷", "🇰🇵", "🇧🇾", "🇸🇾", "🇨🇺", "🇲🇴"]
 WORDS = ["ru", "rus", "russia", "russian", "россия", "рф", "москва", "moscow", "china", "hongkong",
          "hong kong", "belarus", "беларусь", "iran"]
@@ -68,8 +85,32 @@ def chosen_apps():
     return [a for a in APPS if a in ids]
 
 
+def norm_site(text):
+    """'https://www.Example.com/path' -> 'example.com'; None if it is not a domain name."""
+    h = text.strip().lower()
+    h = re.sub(r"^[a-z][a-z0-9+.-]*://", "", h).split("/")[0].split("?")[0].split("#")[0]
+    h = h.rsplit("@", 1)[-1].split(":")[0].strip(".")
+    if h.startswith("www."):
+        h = h[4:]
+    return h if SITE_RE.match(h) else None
+
+
+def own_sites():
+    f = DIR / "sites.txt"
+    out = []
+    for l in (f.read_text().splitlines() if f.exists() else []):
+        d = norm_site(l)
+        if d and d not in out:
+            out.append(d)
+    return out
+
+
 def tunnel_domains():
-    return CLAUDE + [d for a in chosen_apps() for d in APPS[a][2]]
+    out = []
+    for d in CLAUDE + [d for a in chosen_apps() for d in APPS[a][2]] + own_sites():
+        if d not in out:
+            out.append(d)
+    return out
 
 
 def pac():
@@ -162,9 +203,23 @@ def main():
         for k, (en, ru, doms) in APPS.items():
             print(f"{k}\t{int(k in on)}\t{en}\t{ru}\t{doms[0]}")
         return
+    if a[:1] == ["--sites"]:
+        print("\n".join(own_sites()))
+        return
+    if a[:1] == ["--norm-site"]:
+        d = norm_site(a[1] if len(a) > 1 else "")
+        if not d:
+            sys.exit(1)
+        print(d)
+        return
+    if a[:1] == ["--listed"]:  # exit 0 if the domain is in the tunnel list as is (what config and PAC must contain)
+        sys.exit(0 if len(a) > 1 and a[1] in tunnel_domains() else 1)
+    if a[:1] == ["--covered"]:  # exit 0 if the domain already goes through the tunnel
+        d = a[1] if len(a) > 1 else ""
+        sys.exit(0 if any(d == x or d.endswith("." + x) for x in tunnel_domains()) else 1)
     if a[:1] == ["--pac"]:
         write_atomic(pathlib.Path(a[1]), pac(), 0o644)  # served by the pac agent, holds no secrets
-        print("OK: PAC for Claude" + "".join(" + " + x for x in chosen_apps()))
+        print("OK: PAC for Claude" + "".join(" + " + x for x in chosen_apps() + own_sites()))
         return
     out = pathlib.Path(a[a.index("--out") + 1]) if "--out" in a else DIR / "config.new"
     cfg, names = build((DIR / "sub.cache").read_text(errors="replace"))

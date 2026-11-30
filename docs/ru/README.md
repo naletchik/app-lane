@@ -89,7 +89,7 @@ cd claude-tunnel
 
 Когда что-то не так, вверху меню написано, **что случилось** и **какие кнопки нажать по порядку**. При смене цвета на 🟡 или 🔴 приходит уведомление.
 
-### Другие ИИ-приложения: Codex, Antigravity, bb
+### Другие ИИ-приложения и свои сайты
 
 Значок → **🧩 Приложения через туннель** → отметьте приложение. Затем закройте его (Cmd+Q) и откройте снова. Claude включён всегда. Через туннель идёт только сервис самого приложения, остальной трафик не меняется:
 
@@ -98,6 +98,15 @@ cd claude-tunnel
 | Codex / ChatGPT (OpenAI) | `openai.com`, `chatgpt.com`, `oaistatic.com`, `oaiusercontent.com` | Приложение Codex (установлено как ChatGPT.app), Codex CLI и ChatGPT: API, вход, файлы |
 | Antigravity (Google) | `antigravity.google` и только адреса Gemini API: `cloudcode-pa`, `daily-cloudcode-pa`, `aicode`, `businessaicode`, `generativelanguage`, `aiplatform` `.googleapis.com` | Не весь `google.com`: иначе через туннель пошли бы Поиск, YouTube, Gmail и Карты. Вход в Google-аккаунт идёт как обычно |
 | bb (getbb.app) | `getbb.app` | Сайт и маркетплейс bb. Его агенты Claude Code и так идут через туннель; для агентов Codex отметьте ещё **Codex / ChatGPT** |
+| Cursor | `cursor.sh`, `cursor.com`, `cursorapi.com` | Модели, вход, расширения |
+| Windsurf / Codeium | `windsurf.com`, `codeium.com`, `codeiumdata.com` | |
+| GitHub Copilot | `githubcopilot.com`, `copilot-proxy.githubusercontent.com` | Только API Copilot; `github.com` (вход, git) идёт как обычно |
+| Gemini, AI Studio (Google) | `gemini.google.com`, `aistudio.google.com`, `alkalimakersuite-pa.clients6.google.com`, `generativelanguage.googleapis.com` | Тоже без остального Google |
+| Perplexity | `perplexity.ai`, `pplx.ai` | |
+| Grok (xAI) | `grok.com`, `x.ai` | |
+| Zed (ИИ) | `zed.dev` | ИИ и вход в Zed |
+
+**Вашего приложения нет в списке?** Нажмите **➕ Добавить свой сайт…** и введите адрес его сервиса, например `chat.mistral.ai` (можно вставить полную ссылку, лишнее отрежется). Поддомены включаются тоже. Убрать сайт: наведите на 🌐 сайт → **✕ Убрать из туннеля**.
 
 Эти домены идут через туннель и в браузерах (например, chatgpt.com в Safari), а строка «Claude видит вас» по-прежнему проверяет только Claude.
 
