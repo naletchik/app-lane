@@ -95,7 +95,7 @@ Everything lives in the **menu bar icon**:
 | 🔴 | No connection | Press the buttons at the top of the menu, in order |
 | ⚪ | The tunnel is off, Claude goes through your VPN app as before | "Turn the tunnel on" if you want it |
 
-When something goes wrong, the top of the menu says **what happened** and **which buttons to press, in order**. You also get a macOS notification when the icon turns 🟡 or 🔴.
+When something goes wrong, the top of the menu says **what happened** and **which buttons to press, in order**. You also get a notification from **Claude Tunnel** (with its own icon) when the icon turns 🟡 or 🔴; the first time, macOS asks to allow it.
 
 Menu buttons: restart the tunnel, change the main server, update the subscription, paste a new subscription link, turn the tunnel off (back to how it was), restart Claude Desktop, open logs, open the help page.
 

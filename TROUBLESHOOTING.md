@@ -13,7 +13,7 @@ Start with the round icon (🟢🟡🔴⚪) in the menu bar, next to the clock. 
 | 🔴 | No connection, Claude is offline right now | Press the menu buttons from top to bottom |
 | ⚪ | The tunnel is off, Claude goes through your VPN app as before | "Turn the tunnel on" if you need it |
 
-macOS shows a notification when the icon turns 🔴 or 🟡.
+macOS shows a notification from **Claude Tunnel** when the icon turns 🔴 or 🟡. No notifications? System Settings → Notifications → Claude Tunnel → Allow notifications.
 
 ## Symptom → what to press
 

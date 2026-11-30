@@ -6,7 +6,7 @@
 # Shows whether Claude goes through the tunnel and, when something is wrong, what happened and which button fixes it.
 D=$HOME/.config/claude-tunnel; A=$D/menubar-action.sh; U=gui/$(id -u)
 BAD_LOC=(RU CN HK BY IR KP SY CU MO)
-source $D/i18n.sh
+source $D/i18n.sh; source $D/notify.sh
 act() { print -r -- "$1 | bash=$A param1=$2${3:+ param2=$3}${4:+ param3=$4} terminal=false refresh=true"; }
 
 # --- collect state -------------------------------------------------------------------------------
@@ -51,13 +51,12 @@ fi
 (( sub_stale )) && [[ $state == green ]] && { state=yellow; problem=$(t "The subscription has not updated for over a day, servers may be outdated" "Подписка не обновляется больше суток — серверы могут устареть"); fix=(update newsub); }
 
 # --- notify on change ------------------------------------------------------------------------------
-notify() { /usr/bin/osascript -e "display notification \"${2//\"/}\" with title \"${1//\"/}\""; }
 prev=$(cat $D/.menubar-state 2>/dev/null); print -r -- "$state" > $D/.menubar-state
 if [[ $state != $prev && -n $prev ]]; then
   case $state in
-    red)    notify "$(t 'Claude: no connection' 'Claude: нет связи')" "$problem. $(t 'Open the menu bar icon.' 'Откройте значок в строке меню.')" ;;
-    yellow) notify "$(t 'Claude: warning' 'Claude: внимание')" "$problem" ;;
-    green)  [[ $prev == (red|yellow) ]] && notify "$(t 'Claude: back to normal' 'Claude: снова в порядке')" "$(t "Connection works ($loc)" "Канал работает ($loc)")" ;;
+    red)    ct_notify "$(t 'Claude: no connection' 'Claude: нет связи')" "$problem. $(t 'Open the menu bar icon.' 'Откройте значок в строке меню.')" ;;
+    yellow) ct_notify "$(t 'Claude: warning' 'Claude: внимание')" "$problem" ;;
+    green)  [[ $prev == (red|yellow) ]] && ct_notify "$(t 'Claude: back to normal' 'Claude: снова в порядке')" "$(t "Connection works ($loc)" "Канал работает ($loc)")" ;;
   esac
 fi
 

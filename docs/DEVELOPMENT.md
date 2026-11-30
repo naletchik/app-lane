@@ -41,6 +41,9 @@ launchd agents (`~/Library/LaunchAgents/local.claude-tunnel.*.plist`):
 | `src/status.sh` | Tunnel state in the terminal |
 | `src/menubar/claude-tunnel.30s.sh` | SwiftBar plugin: icon and menu |
 | `src/menubar-action.sh` | Menu button actions |
+| `src/notify.sh` | `ct_notify TITLE MESSAGE`: notification from "Claude Tunnel"; falls back to `osascript` without the notifier app |
+| `src/notifier/` | `main.swift` + `build.sh`: `install.sh` builds `~/.config/claude-tunnel/Claude Tunnel.app` (UserNotifications, ad-hoc signed, own icon) with `swiftc` |
+| `assets/logo.svg` | Logo; `tools/build-icons.sh` regenerates `logo.png` and `ClaudeTunnel.icns` (macOS 14+) |
 | `~/.config/claude-tunnel/pac/proxy.pac` | Generated (install, every update): Claude + chosen apps → 127.0.0.1:2080, no DIRECT fallback (fail-closed); written only together with a config that passed `xray run -test` |
 | `launchd/*.plist.in` | Agent templates (`install.sh` fills in `__DIR__`) |
 
