@@ -39,11 +39,11 @@ launchd agents (`~/Library/LaunchAgents/local.claude-tunnel.*.plist`):
 | `src/enable.sh`, `src/disable.sh` | On and off: agents, system PAC, env; saves and restores the previous settings; the state survives a reboot |
 | `src/pin.sh` | Pins the main and backup server |
 | `src/status.sh` | Tunnel state in the terminal |
-| `src/menubar/claude-tunnel.30s.sh` | SwiftBar plugin: icon and menu |
+| `src/menubar/claude-tunnel.30s.sh` | SwiftBar plugin: icon and menu. The icon is the logo's arch (`~/.config/claude-tunnel/icons/{green,yellow,red,off}.png`, base64): all good and off are `templateImage` (macOS paints them like system icons; off is a dim arch without the light), warning and error are amber and red `image`. Color only when attention is needed. A colored circle if the files are missing |
 | `src/menubar-action.sh` | Menu button actions |
 | `src/notify.sh` | `ct_notify TITLE MESSAGE`: notification from "Claude Tunnel"; falls back to `osascript` without the notifier app |
 | `src/notifier/` | `main.swift` + `build.sh`: `install.sh` builds `~/.config/claude-tunnel/Claude Tunnel.app` (UserNotifications, ad-hoc signed, own icon) with `swiftc` |
-| `assets/logo.svg` | Logo; `tools/build-icons.sh` regenerates `logo.png` and `ClaudeTunnel.icns` (macOS 14+) |
+| `assets/logo.svg` | Logo; `tools/build-icons.sh` regenerates `logo.png`, `ClaudeTunnel.icns` and the menu bar status icons `assets/menubar/*.png` (36 px at 18 pt; `assets/menubar/dark/` holds white copies of the template icons for the README in dark theme; `install.sh` copies them to `~/.config/claude-tunnel/icons`, outside the SwiftBar plugin folder) (macOS 14+) |
 | `~/.config/claude-tunnel/pac/proxy.pac` | Generated (install, every update): Claude + chosen apps → 127.0.0.1:2080, no DIRECT fallback (fail-closed); written only together with a config that passed `xray run -test` |
 | `launchd/*.plist.in` | Agent templates (`install.sh` fills in `__DIR__`) |
 

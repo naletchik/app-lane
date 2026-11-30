@@ -46,7 +46,7 @@ claude-tunnel takes the servers from **your own VPN subscription** and keeps one
 | ✅ The **same country and IP** every time | You pick a main server and a backup one |
 | ✅ The rest of the internet is **untouched** | Only Claude's addresses go through the tunnel |
 | ✅ **No leaks** | If the tunnel is down, Claude gets an error, never your real IP |
-| ✅ A **menu bar icon** tells you what to do | 🟢 🟡 🔴 ⚪ and step-by-step buttons when something breaks |
+| ✅ A **menu bar icon** tells you what to do | The tunnel arch from the logo: plain like the other icons when all is well, colored when something needs attention (<picture><source media="(prefers-color-scheme: dark)" srcset="assets/menubar/dark/green.png"><img src="assets/menubar/green.png" width="18" alt="green"></picture> <img src="assets/menubar/yellow.png" width="18" alt="yellow"> <img src="assets/menubar/red.png" width="18" alt="red"> <picture><source media="(prefers-color-scheme: dark)" srcset="assets/menubar/dark/off.png"><img src="assets/menubar/off.png" width="18" alt="off"></picture>) and step-by-step buttons when something breaks |
 | ✅ **Telegram** can use it too | Optional, one link |
 
 ## Install in 3 minutes
@@ -69,7 +69,7 @@ claude-tunnel takes the servers from **your own VPN subscription** and keeps one
    - When asked for the subscription, just press <kbd>Enter</kbd>: the link is taken from your clipboard.
    - "Turn the tunnel on now?" → <kbd>Enter</kbd>.
    - "Restart Claude Desktop now?" → <kbd>Enter</kbd>.
-5. **Look at the menu bar** (top right, next to the clock). You should see **🟢**. Done.
+5. **Look at the menu bar** (top right, next to the clock). You should see a **tunnel arch with a dot**, in the same color as the other menu bar icons (<picture><source media="(prefers-color-scheme: dark)" srcset="assets/menubar/dark/green.png"><img src="assets/menubar/green.png" width="18" alt="green"></picture>). Done.
 
 > [!TIP]
 > Copied something else in the meantime and the link was rejected? Copy the link again and press <kbd>Enter</kbd> once more. To skip this step for now, type `s`.
@@ -90,12 +90,12 @@ Everything lives in the **menu bar icon**:
 
 | Icon | Means | What to do |
 |---|---|---|
-| 🟢 | Everything works. Inside the menu: the country and IP Claude sees, and the current server | Nothing |
-| 🟡 | Works, with a warning: the main server is down and Claude uses the backup, or the subscription has not updated for a day | Open the menu, it shows the button to press |
-| 🔴 | No connection | Press the buttons at the top of the menu, in order |
-| ⚪ | The tunnel is off, Claude goes through your VPN app as before | "Turn the tunnel on" if you want it |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="assets/menubar/dark/green.png"><img src="assets/menubar/green.png" width="18" alt="green"></picture> plain, with a dot | Everything works. Inside the menu: the country and IP Claude sees, and the current server | Nothing |
+| <img src="assets/menubar/yellow.png" width="18" alt="yellow"> amber | Works, with a warning: the main server is down and Claude uses the backup, or the subscription has not updated for a day | Open the menu, it shows the button to press |
+| <img src="assets/menubar/red.png" width="18" alt="red"> red | No connection | Press the buttons at the top of the menu, in order |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="assets/menubar/dark/off.png"><img src="assets/menubar/off.png" width="18" alt="off"></picture> pale, no dot | The tunnel is off, Claude goes through your VPN app as before | "Turn the tunnel on" if you want it |
 
-When something goes wrong, the top of the menu says **what happened** and **which buttons to press, in order**. You also get a notification from **Claude Tunnel** (with its own icon) when the icon turns 🟡 or 🔴; the first time, macOS asks to allow it.
+When something goes wrong, the top of the menu says **what happened** and **which buttons to press, in order**. You also get a notification from **Claude Tunnel** (with its own icon) when the icon turns yellow or red; the first time, macOS asks to allow it.
 
 Menu buttons: restart the tunnel, change the main server, update the subscription, paste a new subscription link, turn the tunnel off (back to how it was), restart Claude Desktop, open logs, open the help page.
 
