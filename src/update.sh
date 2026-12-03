@@ -8,14 +8,15 @@ umask 077
 mkdir -p $D/logs
 log() { print -r -- "$(date '+%F %T') $*" >> $LOG; [[ -t 1 ]] && print -r -- "$*"; return 0; }
 
-# Usage: update.sh [--wait] [--rebuild] [--candidate FILE]
+# Usage: update.sh [--wait] [--rebuild] [--candidate FILE [--slot N]]
 #   --rebuild         only rebuild the config and PAC from the cached subscription (after a change in apps.txt)
 #   --wait            (interactive callers) wait up to 180 s for a running update instead of skipping; exit 75 if still busy
 #   --candidate FILE  FILE holds a new subscription URL: it replaces subscription.url only if it fetches and
 #                     validates; otherwise the old URL is kept and the exit code is 2
-WAIT=0; CAND=""; REBUILD=0
+#   --slot N          with --candidate: the subscription slot (1 = main, default; N >= 2 = an extra provider)
+WAIT=0; CAND=""; REBUILD=0; SLOT=1
 while (( $# )); do
-  case $1 in --wait) WAIT=1 ;; --rebuild) REBUILD=1 ;; --candidate) CAND=$2; shift ;; esac
+  case $1 in --wait) WAIT=1 ;; --rebuild) REBUILD=1 ;; --candidate) CAND=$2; shift ;; --slot) SLOT=$2; shift ;; esac
   shift
 done
 
@@ -37,7 +38,7 @@ done
 print $$ > $LOCK/pid
 SUBTMP=$D/sub.tmp.$$; NEW=$D/config.new.$$
 cleanup() {
-  rm -f $SUBTMP $NEW $NEW.t.json
+  rm -f $SUBTMP $NEW $NEW.t.json $D/sub*.cache.new.$$(N) $D/sub*.url.tmp.$$(N)
   tail -n 300 $LOG > $LOG.tmp.$$ 2>/dev/null && mv $LOG.tmp.$$ $LOG
   rm -rf $LOCK
 }
@@ -50,9 +51,15 @@ if [[ -f $SBLOG ]] && (( $(stat -f %z $SBLOG) > 1048576 )); then
   tail -c 262144 $SBLOG > $SBLOG.tmp.$$ && cat $SBLOG.tmp.$$ > $SBLOG; rm -f $SBLOG.tmp.$$
 fi
 
-URLSRC=$D/subscription.url; [[ -n $CAND ]] && URLSRC=$CAND
-if [[ -s $URLSRC ]] && (( ! REBUILD )); then
-  URL=$(<$URLSRC); got=""
+# Subscriptions: slot 1 = subscription.url / sub.cache (the main one), extra slots N >= 2 =
+# sub-N.url / sub-N.cache (another provider; its servers are named "PN-<name>" by make-config.py).
+# Each slot is fetched on its own: a slot that fails keeps its last working copy, the others still update.
+url_of()   { (( $1 == 1 )) && print $D/subscription.url || print $D/sub-$1.url; }
+cache_of() { (( $1 == 1 )) && print $D/sub.cache || print $D/sub-$1.cache; }
+# fetch URLFILE CACHE: download, keep it in CACHE only if it yields >= 1 usable server; prints how it got it
+fetch() {
+  local URL proxy px ua
+  URL=$(<$1)
   URL=${URL//\\/\\\\}; URL=${URL//\"/\\\"}   # escape for curl config syntax
   for proxy in "" "socks5h://127.0.0.1:2083"; do
     # direct attempts must ignore HTTPS_PROXY from the environment (it points at the local proxy, which may be down)
@@ -64,18 +71,33 @@ if [[ -s $URLSRC ]] && (( ! REBUILD )); then
       [[ -s $SUBTMP ]] || continue
       # accepted only if >=1 provider server survives parsing, filtering and xray parsing
       $PY $D/make-config.py --check-sub $SUBTMP >/dev/null 2>&1 || continue
-      mv $SUBTMP $D/sub.cache; got="$ua${proxy:+ via tunnel}"; break 2
+      mv $SUBTMP $2; print -r -- "$ua${proxy:+ via tunnel}"; return 0
     done
   done
-  rm -f $SUBTMP
-  if [[ -n $got ]]; then
-    if [[ -n $CAND ]]; then cp $CAND $D/subscription.url.tmp.$$ && mv $D/subscription.url.tmp.$$ $D/subscription.url; fi
-    log "Subscription updated ($got)"
-  elif [[ -n $CAND ]]; then
-    log "ERROR: the new subscription link gave no working servers, the previous link is kept"; exit 2
+  rm -f $SUBTMP; return 1
+}
+# log names: the main slot keeps the old wording (the menu and older logs rely on it)
+subname() { (( $1 == 1 )) && print "subscription" || print "extra subscription $1"; }
+
+if [[ -n $CAND ]]; then
+  # a new link for slot $SLOT: saved only if it fetches and validates
+  if got=$(fetch $CAND $(cache_of $SLOT).new.$$) && mv $(cache_of $SLOT).new.$$ $(cache_of $SLOT); then
+    cp $CAND $(url_of $SLOT).tmp.$$ && mv $(url_of $SLOT).tmp.$$ $(url_of $SLOT)
+    s=$(subname $SLOT); log "${(C)s[1]}${s[2,-1]} updated ($got)"
   else
-    log "WARNING: subscription update failed, using the last working copy"
+    rm -f $(cache_of $SLOT).new.$$
+    (( SLOT == 1 )) && log "ERROR: the new subscription link gave no working servers, the previous link is kept" \
+                    || log "ERROR: the new extra subscription link gave no working servers, it was not added"
+    exit 2
   fi
+elif (( ! REBUILD )); then
+  for f in $D/subscription.url(N) $D/sub-<2->.url(Nn); do
+    [[ -s $f ]] || continue
+    n=1; [[ ${f:t} == sub-* ]] && { n=${${f:t}#sub-}; n=${n%.url}; }
+    s=$(subname $n)
+    if got=$(fetch $f $(cache_of $n)); then log "${(C)s[1]}${s[2,-1]} updated ($got)"
+    else log "WARNING: $s update failed, using the last working copy"; fi
+  done
 fi
 
 if ! out=$($PY $D/make-config.py --out $NEW 2>&1); then log "ERROR build: $out"; exit 0; fi

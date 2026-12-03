@@ -1,6 +1,7 @@
 # runtime state and secrets — never commit
 subscription.url
 sub.cache
+sub-*
 config*.json
 config.new*
 *.bak
