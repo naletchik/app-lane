@@ -188,7 +188,7 @@ No. It stays in `~/.config/claude-tunnel` on your Mac (readable only by you) and
 <details>
 <summary><strong>I changed Wi-Fi and Claude stopped working</strong></summary>
 
-Click the icon → **Restart the tunnel**. It picks up the new network.
+Nothing to do: the tunnel notices the new network and reconnects by itself within a few seconds. If Claude still does not answer after a minute, click the icon → **Restart the tunnel**.
 
 </details>
 
@@ -204,6 +204,7 @@ Click the icon → **Turn the tunnel off (back to how it was)**. Your previous p
 - **Xray**, the same engine Happ uses, runs locally. Its connections go out through your Mac's physical network card, past the VPN app's tunnel, so whether the VPN is on does not matter.
 - **Servers come from your subscription** (or several, one per provider) and refresh at login and every 6 hours. A new list is used only after it passes a check; otherwise the last working one stays. Servers in regions where Claude is unavailable (RU, CN, HK, BY, IR and others) are skipped by name.
 - **Pinned server.** Claude uses the main server while it is alive and a fixed backup if it dies, so your IP stays the same across restarts.
+- **Reconnects by itself.** After switching on the Mac, waking it from sleep, turning Wi-Fi back on or changing networks, the tunnel comes back on its own. If Claude stops answering through it while the internet works, the tunnel restarts itself.
 - **No leaks.** If the tunnel is down, Claude does not fall back to your direct connection; it gets a connection error.
 - **How Claude Desktop connects:** the app window uses a system PAC file that covers Claude's domains only; the Code tab uses `HTTPS_PROXY` / `HTTP_PROXY`.
 
@@ -211,7 +212,6 @@ Details for developers: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Limitations
 
-- After **changing networks** (Wi-Fi ↔ cable), press "Restart the tunnel".
 - While the tunnel is on, **other traffic from the Code tab** (git, npm, downloads) goes direct, not through the VPN app.
 - Encrypted `happ://crypt…` links and Shadowsocks (`ss://`) servers are not supported yet.
 - Works on this Mac only. Your phone is not affected.

@@ -38,6 +38,16 @@ for f in $REPO/launchd/*.plist.in; do
   [[ -f $LA/$label.plist ]] || launchctl disable $U/$label
   sed "s#__DIR__#$D#g" $f > $LA/$label.plist
 done
+# The watch agent (auto-reconnect) is new in upgrades: if the tunnel is on, start it now; otherwise
+# restart it so it runs the freshly copied watch.sh.
+if launchctl print $U/local.claude-tunnel.proxy >/dev/null 2>&1; then
+  if launchctl print $U/local.claude-tunnel.watch >/dev/null 2>&1; then
+    launchctl kickstart -k $U/local.claude-tunnel.watch || true
+  else
+    launchctl enable $U/local.claude-tunnel.watch
+    launchctl bootstrap $U $LA/local.claude-tunnel.watch.plist 2>/dev/null || true
+  fi
+fi
 
 say "$(t 'Setting up the menu bar icon' 'Настраиваю значок в строке меню')"
 defaults write com.ameba.SwiftBar PluginDirectory "$D/menubar"

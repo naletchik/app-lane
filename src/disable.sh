@@ -28,7 +28,7 @@ if [[ -f $EB ]]; then
   rm -f $EB
 fi
 # bootout stops the agents now; `disable` keeps launchd from loading them again at the next login
-for a in update env pac proxy; do
+for a in watch update env pac proxy; do
   launchctl bootout $U/local.claude-tunnel.$a 2>/dev/null
   launchctl disable $U/local.claude-tunnel.$a
 done

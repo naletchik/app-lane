@@ -24,6 +24,7 @@ launchd agents (`~/Library/LaunchAgents/local.claude-tunnel.*.plist`):
 | `pac` | `python3 -m http.server` on 127.0.0.1:2081 serves `proxy.pac` |
 | `env` | `launchctl setenv HTTPS_PROXY/HTTP_PROXY/NO_PROXY` at login |
 | `update` | `update.sh` at login and every 6 hours |
+| `watch` | `watch.sh`: auto-reconnect (KeepAlive loop, see below) |
 
 ## Files
 
@@ -34,7 +35,8 @@ launchd agents (`~/Library/LaunchAgents/local.claude-tunnel.*.plist`):
 | `src/i18n.sh` | `t "English" "Русский"`: interface language from `~/.config/claude-tunnel/lang` or the first macOS language |
 | `src/make-config.py` | Builds the Xray config from all subscriptions (`--check-sub FILE`, `--out FILE`; `--subs` lists the slots with their server counts), drops unsupported regions, honours `pinned.txt`. Also the PAC (`--pac FILE`), the app and site lists for the menu (`--apps`, `--sites`), and `--norm-site` / `--covered` for "Add your own site" (strict domain check, so nothing else gets into the PAC). The `APPS` table is the one place with each app's domains |
 | `src/update.sh` | Refreshes every subscription slot on its own and the config (`--rebuild`: config and PAC only, after an app toggle; `--candidate FILE --slot N`: a new link for slot N): validation before replacing, last working copy, rollback on a failed start, lock against parallel runs. Log is English |
-| `src/run.sh` | Entry point of the `proxy` agent |
+| `src/run.sh` | Entry point of the `proxy` agent; writes the interface it used to `run.iface` (its mtime = Xray start time) |
+| `src/watch.sh` | Entry point of the `watch` agent. Every 5 s: physical interface differs from `run.iface` → restart Xray; the Mac woke (loop step took > 35 s) or the network came back after a drop → restart Xray once a default route exists, unless Xray already started after the drop (stale server connections could hang requests); every 60 s `claude.ai/cdn-cgi/trace` through Xray, two failures while `captive.apple.com` answers directly → restart, with backoff 60 s → 10 min. At most one restart per 15 s. Log `logs/watch.log` (trimmed to 200 lines). All code is in `main()` so `install.sh` can overwrite the file while it runs |
 | `src/set-subscription.sh` | New subscription link from the clipboard; saved only after a successful check. `--add`: an extra provider in the lowest free slot N ≥ 2, refused if the same link is already there |
 | `src/remove-subscription.sh` | Lists the slots; `N` removes extra slot N (both files), drops its `PN-` lines from `pinned.txt` and rebuilds |
 | `src/enable.sh`, `src/disable.sh` | On and off: agents, system PAC, env; saves and restores the previous settings; the state survives a reboot |
@@ -48,7 +50,7 @@ launchd agents (`~/Library/LaunchAgents/local.claude-tunnel.*.plist`):
 | `~/.config/claude-tunnel/pac/proxy.pac` | Generated (install, every update): Claude + chosen apps → 127.0.0.1:2080, no DIRECT fallback (fail-closed); written only together with a config that passed `xray run -test` |
 | `launchd/*.plist.in` | Agent templates (`install.sh` fills in `__DIR__`) |
 
-State and secrets (not in the repo): `~/.config/claude-tunnel/{subscription.url, sub.cache, sub-N.url, sub-N.cache, config.json, pinned.txt, apps.txt, sites.txt, lang, *-backup.tsv, logs/}`, mode 0600.
+State and secrets (not in the repo): `~/.config/claude-tunnel/{subscription.url, sub.cache, sub-N.url, sub-N.cache, config.json, pinned.txt, apps.txt, sites.txt, lang, run.iface, *-backup.tsv, logs/}`, mode 0600.
 
 ## Acceptance criteria and test results
 
@@ -60,6 +62,7 @@ State and secrets (not in the repo): `~/.config/claude-tunnel/{subscription.url,
 | 4 | The exit is always in a supported country and stable | ✅ |
 | 5 | Other sites work as before | ✅ |
 | 6 | Works after a reboot | ⏳ only the agents' off/on cycle was tested |
+| 8 | Reconnects after a network change, sleep or drop | ⏳ watch agent started and verified on a live install; sleep and Wi-Fi off/on not yet tested end to end |
 | 7 | Turns off with one command and restores settings | ✅ |
 
 Pinning: after two restarts the exit stayed the same; 40/40 requests right after a restart went through the main server. Failover to the backup on a real failure of the main server has not been tested.
@@ -69,7 +72,7 @@ Pinning: after two restarts the exit stayed the same; 40/40 requests right after
 - **Xray, not sing-box:** many providers run servers on the `xhttp` transport, which sing-box lacks.
 - **Several providers = numbered slots.** Slot 1 is the main subscription (`subscription.url` / `sub.cache`, server names as the provider gives them, so old pins keep working). Extra slots N ≥ 2 live in `sub-N.url` / `sub-N.cache`; their servers are named `PN-<name>`, so two providers with a "Germany-1" never clash and a pin always names one provider's server. Slot numbers never shift (a new one takes the lowest free number), so pins survive removing another slot. Each slot is fetched and validated on its own; a failure keeps that slot's last working copy. Log lines: the main slot keeps `Subscription updated` / `WARNING: subscription update failed` (the menu's "not updated for a day" warning watches only these); extra slots log `Extra subscription N updated` / `WARNING: extra subscription N update failed`, shown as ⚠️ in the menu's Subscriptions submenu. A cache without its `.url` is ignored.
 - **Two subscription formats**, both fetched with the `Happ/2.0` User-Agent (some providers answer 502 to other clients): Xray JSON (a list of profiles; balancer/AUTO profiles skipped) and share links (`vless://`, `trojan://`, one per line, plain or base64). Links are turned into outbounds by `link_outbound()`: tcp/raw, ws, httpupgrade, xhttp/splithttp (the `extra` JSON and `x_padding_bytes` go to `xhttpSettings.extra`), grpc; security none/tls/reality. kcp, quic, tcp header obfuscation and `ss://` are skipped, and so are links Xray 26 would reject (`allowInsecure`, vless or trojan without tls/reality, a non-UUID id, a bad reality key, an unknown xhttp mode), because one rejected outbound fails `xray run -test` for the whole config; an unknown `fp` is dropped. Links from one host that differ only in transport are kept as separate servers. Names from links get flags turned into country codes and keycaps into digits (`🇩🇪1️⃣-x` → `DE1-x`); JSON names are left as they were so existing pins stay valid. `set-subscription.sh` strips Happ's `happ://add/` wrapper; `happ://crypt…` is refused. `tests/sample-links.txt` is a fake base64 link subscription for CI.
-- **The interface is detected when Xray starts:** after a network change the tunnel needs a restart (menu button).
+- **The interface is detected when Xray starts:** `watch.sh` restarts Xray when it changes, after wake and after a network drop. A polling loop rather than SystemConfiguration notifications: no compiled helper, and it also catches sleep and a dead tunnel.
 - **PAC:** if the PAC file is unavailable when Claude Desktop starts, Chromium goes direct. Possible in the first seconds after login.
 - **Other Code-tab traffic** (git, npm) goes direct while the tunnel is on, bypassing the VPN app.
 - **Other AI apps go by domain, not by process.** An app's domains go to the tunnel for every program (browsers too). Electron apps (Codex, Antigravity, bb) follow the system PAC; their CLI parts (codex-cli, Antigravity's language_server, bb's agents with `--use-env-proxy`) follow `HTTPS_PROXY`, which already points at Xray for every GUI app, so Xray's routing decides. For Google the set is the Antigravity/Gemini API hosts only; sign-in (`accounts.google.com`, `oauth2.googleapis.com`) stays direct because routing all of Google would move Search, YouTube and Gmail too. The menu's region check stays about Claude.

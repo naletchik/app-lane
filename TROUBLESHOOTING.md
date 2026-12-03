@@ -26,7 +26,7 @@ macOS shows a notification from **Claude Tunnel** when the icon turns red or amb
 | Your provider subscription expired or was renewed | Copy the current `https://…` link and press **📋 New subscription link from the clipboard** |
 | Everything is broken, I want it back the way it was | **⏻ Turn the tunnel off (back to how it was)**, then **🔄 Restart Claude Desktop**. Your macOS proxy settings return to what they were |
 | Turned the tunnel on or off | **🔄 Restart Claude Desktop**: the window and the Code tab read proxy settings only at startup |
-| Changed networks (Wi-Fi ↔ cable, another hotspot) and Claude dropped | **↻ Restart the tunnel**: it finds the network card again |
+| Changed networks (Wi-Fi ↔ cable, another hotspot) and Claude dropped | Wait a few seconds: the tunnel reconnects by itself. Still broken after a minute: **↻ Restart the tunnel** |
 | Codex, Antigravity or bb says "not available in your region" | Icon → **🧩 Apps through the tunnel**: tick that app (✓), then quit it (Cmd+Q) and open it again |
 | My AI app is not in the list | **➕ Add your own site…** in **🧩 Apps through the tunnel**, type its service address (for example `chat.mistral.ai`), restart the app |
 | Ticked an app, nothing changed | Quit that app completely (Cmd+Q) and open it again: apps read proxy settings at startup. Still broken: **↻ Restart the tunnel** |

@@ -24,7 +24,7 @@ if [[ ! -f $EB ]]; then
 fi
 
 # `enable` undoes disable.sh's persistent `launchctl disable`, so the agents also start at every login.
-for a in proxy pac env update; do
+for a in proxy pac env update watch; do
   launchctl enable $U/local.claude-tunnel.$a
   launchctl bootstrap $U $LA/local.claude-tunnel.$a.plist 2>/dev/null
 done
