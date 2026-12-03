@@ -21,7 +21,7 @@ happ_vpn=0; (( $(netstat -rn -f inet 2>/dev/null | grep -cE '^(128\.0/1|64/2|1) 
 servers=($(grep -E 'applied: OK|no changes \(OK' $D/logs/update.log 2>/dev/null | tail -1 | sed -E 's/.*servers: //; s/\)$//; s/ \[[^]]*\]//g' | tr ',' ' '))
 OKRE='Subscription updated|Подписка обновлена'   # the Russian form is from logs written by older versions
 last_ok=$(grep -E "$OKRE" $D/logs/update.log 2>/dev/null | tail -1 | cut -c1-16)
-last_sub=$(grep -E "$OKRE|WARNING: subscription|ERROR: the new subscription|ВНИМАНИЕ: подписку|ОШИБКА: по новой ссылке" $D/logs/update.log 2>/dev/null | tail -1)
+last_sub=$(grep -E "$OKRE|WARNING: subscription update|ERROR: the new subscription|ВНИМАНИЕ: подписку|ОШИБКА: по новой ссылке" $D/logs/update.log 2>/dev/null | tail -1)
 sub_stale=0
 if [[ -n $last_ok ]]; then
   age=$(( $(date +%s) - $(date -j -f '%Y-%m-%d %H:%M' "$last_ok" +%s 2>/dev/null || date +%s) ))
@@ -109,6 +109,19 @@ else
   act "--$(t 'Do not pin (fastest)' 'Не закреплять (самый быстрый)')" unpin
   act "⟳ $(t 'Update the subscription now' 'Обновить подписку сейчас')" update
   act "📋 $(t 'New subscription link from the clipboard' 'Новая ссылка подписки из буфера')" newsub
+  # several providers: the main subscription plus extra ones (sub-N.url), whose servers are named "PN-…"
+  print "🔗 $(t 'Subscriptions' 'Подписки')"
+  /usr/bin/python3 $D/make-config.py --subs 2>/dev/null | while IFS=$'\t' read -r n k; do
+    if (( n == 1 )); then
+      print -r -- "--$(t Main Основная): $k $(t servers серверов) | color=gray"
+    else
+      when=$(grep -F "Extra subscription $n updated" $D/logs/update.log 2>/dev/null | tail -1 | cut -c1-16)
+      old=1; [[ -n $when ]] && (( $(date +%s) - $(date -j -f '%Y-%m-%d %H:%M' "$when" +%s 2>/dev/null || print 0) < 86400 )) && old=0
+      print -r -- "--$(t Subscription Подписка) $n (P$n-…): $k $(t servers серверов) · $(t updated обновлена) ${when:-$(t never никогда)}$( (( old )) && print ' ⚠️')"
+      act "----✕ $(t 'Remove this subscription' 'Убрать эту подписку')" delsub $n
+    fi
+  done
+  act "--➕ $(t "Add another provider's subscription (link from the clipboard)" 'Добавить подписку другого провайдера (ссылка из буфера)')" addsub
   act "⏻ $(t 'Turn the tunnel off (back to how it was)' 'Выключить туннель (вернуть как было)')" off
 fi
 # other apps whose service also goes through the tunnel (apps.txt); Claude is always on

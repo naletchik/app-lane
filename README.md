@@ -97,7 +97,7 @@ Everything lives in the **menu bar icon**:
 
 When something goes wrong, the top of the menu says **what happened** and **which buttons to press, in order**. You also get a notification from **Claude Tunnel** (with its own icon) when the icon turns yellow or red; the first time, macOS asks to allow it.
 
-Menu buttons: restart the tunnel, change the main server, update the subscription, paste a new subscription link, turn the tunnel off (back to how it was), restart Claude Desktop, open logs, open the help page.
+Menu buttons: restart the tunnel, change the main server, update the subscription, paste a new subscription link, add a second provider's subscription, turn the tunnel off (back to how it was), restart Claude Desktop, open logs, open the help page.
 
 ### Other AI apps and your own sites
 
@@ -132,6 +132,8 @@ Something broken? See **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)**.
 ~/.config/claude-tunnel/pin.sh                        # list servers
 ~/.config/claude-tunnel/pin.sh Germany-1 Finland-1    # pin a main and a backup server
 ~/.config/claude-tunnel/set-subscription.sh           # new subscription link from the clipboard
+~/.config/claude-tunnel/set-subscription.sh --add     # add another provider's subscription from the clipboard
+~/.config/claude-tunnel/remove-subscription.sh        # list subscriptions; with a number (2, 3…) removes that one
 ~/.config/claude-tunnel/disable.sh                    # turn off and restore settings
 ~/.config/claude-tunnel/enable.sh                     # turn on
 ```
@@ -163,7 +165,16 @@ Yes, for everything except Claude. claude-tunnel only uses the servers from your
 <details>
 <summary><strong>Which VPN providers work?</strong></summary>
 
-Providers whose subscription link returns Xray configs. That covers most providers that work with Happ, including VLESS + Reality + xhttp servers. Subscriptions that are only a list of `vless://…` links are not supported yet.
+Providers that work with Happ, v2rayN or Hiddify: the subscription link may return Xray configs or a list of `vless://…` / `trojan://…` links (VLESS + Reality, xhttp, WebSocket, gRPC). A Happ link like `happ://add/https://…` works too. Encrypted `happ://crypt…` links and Shadowsocks (`ss://`) servers are not supported yet.
+
+</details>
+
+<details>
+<summary><strong>I have VPNs from two providers. Can I use servers from both?</strong></summary>
+
+Yes. Copy the second provider's subscription link (`https://…`), click the icon → **🔗 Subscriptions** → **➕ Add another provider's subscription**. Its servers join the list with a mark in front: `P2-Germany-1`, `P2-Finland-1`. Now you can pick, for example, the main server from one provider and the backup from the other: if one provider goes down, Claude keeps working through the other.
+
+Each subscription updates on its own. If one stops updating, its last working list stays and the others are not affected. To remove the extra one: **🔗 Subscriptions** → the subscription → **✕ Remove this subscription**.
 
 </details>
 
@@ -191,7 +202,7 @@ Click the icon → **Turn the tunnel off (back to how it was)**. Your previous p
 ## How it works
 
 - **Xray**, the same engine Happ uses, runs locally. Its connections go out through your Mac's physical network card, past the VPN app's tunnel, so whether the VPN is on does not matter.
-- **Servers come from your subscription** and refresh at login and every 6 hours. A new list is used only after it passes a check; otherwise the last working one stays. Servers in regions where Claude is unavailable (RU, CN, HK, BY, IR and others) are skipped by name.
+- **Servers come from your subscription** (or several, one per provider) and refresh at login and every 6 hours. A new list is used only after it passes a check; otherwise the last working one stays. Servers in regions where Claude is unavailable (RU, CN, HK, BY, IR and others) are skipped by name.
 - **Pinned server.** Claude uses the main server while it is alive and a fixed backup if it dies, so your IP stays the same across restarts.
 - **No leaks.** If the tunnel is down, Claude does not fall back to your direct connection; it gets a connection error.
 - **How Claude Desktop connects:** the app window uses a system PAC file that covers Claude's domains only; the Code tab uses `HTTPS_PROXY` / `HTTP_PROXY`.
@@ -202,7 +213,7 @@ Details for developers: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 - After **changing networks** (Wi-Fi ↔ cable), press "Restart the tunnel".
 - While the tunnel is on, **other traffic from the Code tab** (git, npm, downloads) goes direct, not through the VPN app.
-- Subscriptions that only return `vless://…` links are not supported yet.
+- Encrypted `happ://crypt…` links and Shadowsocks (`ss://`) servers are not supported yet.
 - Works on this Mac only. Your phone is not affected.
 
 ## Uninstall

@@ -47,6 +47,14 @@ case $1 in
             else note "$(t 'Claude: subscription update failed' 'Claude: подписку обновить не удалось')" "$(t 'Using the last working copy. If this lasts a day, use "New subscription link from the clipboard"' 'Работаем на последней рабочей копии. Если не проходит сутки — «Новая ссылка подписки из буфера»')"; fi ;;
   newsub)   if out=$($D/set-subscription.sh 2>&1); then note "$(t 'Claude: new subscription accepted' 'Claude: новая подписка принята')" "$(t 'Servers updated' 'Серверы обновлены')"
             else note "$(t 'Claude: subscription NOT accepted' 'Claude: подписка НЕ принята')" "$(t 'Copy the https://… link from your VPN provider and press again' 'Скопируйте ссылку https://… из личного кабинета провайдера и нажмите снова')"; fi ;;
+  addsub)   out=$($D/set-subscription.sh --add 2>&1); rc=$?
+            if (( rc == 0 )); then note "$(t 'Claude: subscription added' 'Claude: подписка добавлена')" "$(print -r -- "$out" | grep -E 'P[0-9]+-' | head -1)"
+            elif (( rc == 3 )); then note "$(t 'Claude: subscription not added' 'Claude: подписка не добавлена')" "$(t 'This link is already added' 'Эта ссылка уже добавлена')"
+            else note "$(t 'Claude: subscription NOT added' 'Claude: подписка НЕ добавлена')" "$(t "Copy the https://… link from the other VPN provider and press again" 'Скопируйте ссылку https://… из личного кабинета другого провайдера и нажмите снова')"; fi ;;
+  delsub)   [[ $2 == <2-> ]] || exit 1
+            /usr/bin/osascript -e "display dialog \"$(t "Remove subscription $2 and its servers (P$2-…)? To bring it back you will need its link again." "Убрать подписку $2 и её серверы (P$2-…)? Чтобы вернуть, понадобится её ссылка.")\" buttons {\"$(t Cancel Отмена)\", \"$(t Remove Убрать)\"} default button 1 with title \"Claude Tunnel\"" 2>/dev/null | grep -q "$(t Remove Убрать)" || exit 0
+            if $D/remove-subscription.sh $2 >/dev/null; then note "$(t "Claude: subscription $2 removed" "Claude: подписка $2 удалена")" "$(t 'Its servers are no longer used' 'Её серверы больше не используются')"
+            else note "$(t 'Claude: subscription not removed' 'Claude: подписка не удалена')" "$(t 'Open logs from the icon menu' 'Откройте логи в меню значка')"; fi ;;
   off)      $D/disable.sh >/dev/null; note "$(t 'Tunnel is off' 'Туннель выключен')" "$(t 'Claude goes through your VPN app. Restart Claude Desktop (from the icon menu).' 'Claude идёт через VPN-клиент. Перезапустите Claude Desktop (в меню значка).')" ;;
   on)       if $D/enable.sh >/dev/null; then note "$(t 'Tunnel is on' 'Туннель включён')" "$(t 'Restart Claude Desktop (from the icon menu).' 'Перезапустите Claude Desktop (в меню значка).')"
             else note "$(t 'Tunnel did not turn on' 'Туннель не включился')" "$(t 'Open "What to do if it does not work" in the icon menu.' 'Откройте «Что делать, если не работает» в меню значка.')"; fi ;;

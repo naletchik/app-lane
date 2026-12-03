@@ -32,10 +32,11 @@ launchd agents (`~/Library/LaunchAgents/local.claude-tunnel.*.plist`):
 | `get.sh` | One-command installer: Homebrew if missing, downloads the `main` tarball, runs `install.sh` with the keyboard as stdin |
 | `install.sh` | Installs dependencies and files into `~/.config/claude-tunnel`, sets up SwiftBar, walks through subscription → turn on → restart Claude |
 | `src/i18n.sh` | `t "English" "Русский"`: interface language from `~/.config/claude-tunnel/lang` or the first macOS language |
-| `src/make-config.py` | Builds the Xray config from the subscription (`--check-sub FILE`, `--out FILE`), drops unsupported regions, honours `pinned.txt`. Also the PAC (`--pac FILE`), the app and site lists for the menu (`--apps`, `--sites`), and `--norm-site` / `--covered` for "Add your own site" (strict domain check, so nothing else gets into the PAC). The `APPS` table is the one place with each app's domains |
-| `src/update.sh` | Refreshes the subscription and config (`--rebuild`: config and PAC only, after an app toggle): validation before replacing, last working copy, rollback on a failed start, lock against parallel runs. Log is English |
+| `src/make-config.py` | Builds the Xray config from all subscriptions (`--check-sub FILE`, `--out FILE`; `--subs` lists the slots with their server counts), drops unsupported regions, honours `pinned.txt`. Also the PAC (`--pac FILE`), the app and site lists for the menu (`--apps`, `--sites`), and `--norm-site` / `--covered` for "Add your own site" (strict domain check, so nothing else gets into the PAC). The `APPS` table is the one place with each app's domains |
+| `src/update.sh` | Refreshes every subscription slot on its own and the config (`--rebuild`: config and PAC only, after an app toggle; `--candidate FILE --slot N`: a new link for slot N): validation before replacing, last working copy, rollback on a failed start, lock against parallel runs. Log is English |
 | `src/run.sh` | Entry point of the `proxy` agent |
-| `src/set-subscription.sh` | New subscription link from the clipboard; saved only after a successful check |
+| `src/set-subscription.sh` | New subscription link from the clipboard; saved only after a successful check. `--add`: an extra provider in the lowest free slot N ≥ 2, refused if the same link is already there |
+| `src/remove-subscription.sh` | Lists the slots; `N` removes extra slot N (both files), drops its `PN-` lines from `pinned.txt` and rebuilds |
 | `src/enable.sh`, `src/disable.sh` | On and off: agents, system PAC, env; saves and restores the previous settings; the state survives a reboot |
 | `src/pin.sh` | Pins the main and backup server |
 | `src/status.sh` | Tunnel state in the terminal |
@@ -47,7 +48,7 @@ launchd agents (`~/Library/LaunchAgents/local.claude-tunnel.*.plist`):
 | `~/.config/claude-tunnel/pac/proxy.pac` | Generated (install, every update): Claude + chosen apps → 127.0.0.1:2080, no DIRECT fallback (fail-closed); written only together with a config that passed `xray run -test` |
 | `launchd/*.plist.in` | Agent templates (`install.sh` fills in `__DIR__`) |
 
-State and secrets (not in the repo): `~/.config/claude-tunnel/{subscription.url, sub.cache, config.json, pinned.txt, apps.txt, sites.txt, lang, *-backup.tsv, logs/}`, mode 0600.
+State and secrets (not in the repo): `~/.config/claude-tunnel/{subscription.url, sub.cache, sub-N.url, sub-N.cache, config.json, pinned.txt, apps.txt, sites.txt, lang, *-backup.tsv, logs/}`, mode 0600.
 
 ## Acceptance criteria and test results
 
@@ -66,7 +67,8 @@ Pinning: after two restarts the exit stayed the same; 40/40 requests right after
 ## Decisions and trade-offs
 
 - **Xray, not sing-box:** many providers run servers on the `xhttp` transport, which sing-box lacks.
-- **Xray JSON subscriptions:** fetched with the `Happ/2.0` User-Agent. Subscriptions that only return `vless://` links are not supported yet.
+- **Several providers = numbered slots.** Slot 1 is the main subscription (`subscription.url` / `sub.cache`, server names as the provider gives them, so old pins keep working). Extra slots N ≥ 2 live in `sub-N.url` / `sub-N.cache`; their servers are named `PN-<name>`, so two providers with a "Germany-1" never clash and a pin always names one provider's server. Slot numbers never shift (a new one takes the lowest free number), so pins survive removing another slot. Each slot is fetched and validated on its own; a failure keeps that slot's last working copy. Log lines: the main slot keeps `Subscription updated` / `WARNING: subscription update failed` (the menu's "not updated for a day" warning watches only these); extra slots log `Extra subscription N updated` / `WARNING: extra subscription N update failed`, shown as ⚠️ in the menu's Subscriptions submenu. A cache without its `.url` is ignored.
+- **Two subscription formats**, both fetched with the `Happ/2.0` User-Agent (some providers answer 502 to other clients): Xray JSON (a list of profiles; balancer/AUTO profiles skipped) and share links (`vless://`, `trojan://`, one per line, plain or base64). Links are turned into outbounds by `link_outbound()`: tcp/raw, ws, httpupgrade, xhttp/splithttp (the `extra` JSON and `x_padding_bytes` go to `xhttpSettings.extra`), grpc; security none/tls/reality. kcp, quic, tcp header obfuscation and `ss://` are skipped, and so are links Xray 26 would reject (`allowInsecure`, vless or trojan without tls/reality, a non-UUID id, a bad reality key, an unknown xhttp mode), because one rejected outbound fails `xray run -test` for the whole config; an unknown `fp` is dropped. Links from one host that differ only in transport are kept as separate servers. Names from links get flags turned into country codes and keycaps into digits (`🇩🇪1️⃣-x` → `DE1-x`); JSON names are left as they were so existing pins stay valid. `set-subscription.sh` strips Happ's `happ://add/` wrapper; `happ://crypt…` is refused. `tests/sample-links.txt` is a fake base64 link subscription for CI.
 - **The interface is detected when Xray starts:** after a network change the tunnel needs a restart (menu button).
 - **PAC:** if the PAC file is unavailable when Claude Desktop starts, Chromium goes direct. Possible in the first seconds after login.
 - **Other Code-tab traffic** (git, npm) goes direct while the tunnel is on, bypassing the VPN app.
@@ -75,8 +77,8 @@ Pinning: after two restarts the exit stayed the same; 40/40 requests right after
 
 ## Roadmap
 
-- Subscriptions with `vless://` / `trojan://` / `ss://` links (base64).
-- Several subscriptions (a backup provider) and your own servers.
+- `ss://` (Shadowsocks) links.
+- Your own servers (a single `vless://` link without a subscription).
 - Optional Xray access log.
 - A separate Telegram entry with calls (UDP).
 

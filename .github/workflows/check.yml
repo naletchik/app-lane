@@ -20,3 +20,10 @@ jobs:
           python3 src/make-config.py --out /tmp/c.json
           mkdir -p /tmp/pac && python3 src/make-config.py --pac /tmp/pac/proxy.pac && grep -q '"getbb.app"' /tmp/pac/proxy.pac
           sed 's/__IFACE__/en0/g' /tmp/c.json > /tmp/t.json && xray run -test -c /tmp/t.json
+      - name: Build config from a sample share-link subscription (base64 vless:// / trojan://) as an extra provider
+        run: |
+          export HOME=/tmp/ct && D=$HOME/.config/claude-tunnel
+          python3 src/make-config.py --check-sub tests/sample-links.txt | grep -q 'has 4 usable'
+          cp tests/sample-links.txt $D/sub-2.cache && echo https://example.invalid/sub > $D/sub-2.url
+          python3 src/make-config.py --out /tmp/c2.json | grep -q 'P2-DE1-Example'
+          sed 's/__IFACE__/en0/g' /tmp/c2.json > /tmp/t2.json && xray run -test -c /tmp/t2.json
