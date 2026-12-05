@@ -97,11 +97,11 @@ Everything lives in the **menu bar icon**:
 
 When something goes wrong, the top of the menu says **what happened** and **which buttons to press, in order**. You also get a notification from **Claude Tunnel** (with its own icon) when the icon turns yellow or red; the first time, macOS asks to allow it.
 
-Menu buttons: restart the tunnel, change the main server, update the subscription, paste a new subscription link, add a second provider's subscription, turn the tunnel off (back to how it was), restart Claude Desktop, open logs, open the help page.
+The menu has three groups. **Status**: where Claude sees you, the server (click to pick another main one), the subscription (click to update it, paste a new link or add a second provider), the VPN app, and the apps that go through the tunnel. **Tunnel**: restart, turn off. **Help**: restart Claude Desktop, what to do if it does not work, open logs.
 
 ### Other AI apps and your own sites
 
-Click the icon → **🧩 Apps through the tunnel** and tick an app. Then quit that app (Cmd+Q) and open it again. Claude is always on. Only the app's own service goes through the tunnel, the rest of your traffic is unchanged:
+Click the icon → **Apps through the tunnel** and tick an app. Then quit that app (Cmd+Q) and open it again. Claude is always on. Only the app's own service goes through the tunnel, the rest of your traffic is unchanged:
 
 | Menu item | Goes through the tunnel | Why this set |
 |---|---|---|
@@ -116,7 +116,7 @@ Click the icon → **🧩 Apps through the tunnel** and tick an app. Then quit t
 | Grok (xAI) | `grok.com`, `x.ai` | |
 | Zed (AI) | `zed.dev` | Zed's hosted AI and sign-in |
 
-**Your app is not in the list?** Press **➕ Add your own site…** and type the address of its service, for example `chat.mistral.ai` (a full link also works, it is trimmed to the site). Subdomains are included. To remove a site: point at 🌐 site → **✕ Remove from the tunnel**.
+**Your app is not in the list?** Press **Add your own site…** and type the address of its service, for example `chat.mistral.ai` (a full link also works, it is trimmed to the site). Subdomains are included. To remove a site: point at the site → **Remove from the tunnel**.
 
 These domains go through the tunnel in your browsers too (for example chatgpt.com in Safari), and the "Claude sees you in" line still checks Claude only.
 
@@ -172,9 +172,9 @@ Providers that work with Happ, v2rayN or Hiddify: the subscription link may retu
 <details>
 <summary><strong>I have VPNs from two providers. Can I use servers from both?</strong></summary>
 
-Yes. Copy the second provider's subscription link (`https://…`), click the icon → **🔗 Subscriptions** → **➕ Add another provider's subscription**. Its servers join the list with a mark in front: `P2-Germany-1`, `P2-Finland-1`. Now you can pick, for example, the main server from one provider and the backup from the other: if one provider goes down, Claude keeps working through the other.
+Yes. Copy the second provider's subscription link (`https://…`), click the icon → **Subscription** → **Add another provider's subscription**. Its servers join the list with a mark in front: `P2-Germany-1`, `P2-Finland-1`. Now you can pick, for example, the main server from one provider and the backup from the other: if one provider goes down, Claude keeps working through the other.
 
-Each subscription updates on its own. If one stops updating, its last working list stays and the others are not affected. To remove the extra one: **🔗 Subscriptions** → the subscription → **✕ Remove this subscription**.
+Each subscription updates on its own. If one stops updating, its last working list stays and the others are not affected. To remove the extra one: **Subscription** → the extra subscription → **Remove this subscription**.
 
 </details>
 
@@ -195,7 +195,7 @@ Nothing to do: the tunnel notices the new network and reconnects by itself withi
 <details>
 <summary><strong>How do I undo everything?</strong></summary>
 
-Click the icon → **Turn the tunnel off (back to how it was)**. Your previous proxy settings come back. To remove it completely, see [Uninstall](#uninstall).
+Click the icon → **Turn the tunnel off**. Your previous proxy settings come back. To remove it completely, see [Uninstall](#uninstall).
 
 </details>
 

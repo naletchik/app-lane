@@ -19,18 +19,18 @@ macOS shows a notification from **Claude Tunnel** when the icon turns red or amb
 
 | Symptom | What to press |
 |---|---|
-| Claude does not answer, "no connection", red icon | 1. **↻ Restart the tunnel**, wait 10–20 seconds. 2. Still broken: **⇄ Change the main server** to any other. 3. Still broken: **⟳ Update the subscription now**. 4. Still broken: **⏻ Turn the tunnel off** and turn your VPN app on: Claude goes through it as before |
-| Claude says "not available in your region" | **⇄ Change the main server**. Check the "Claude sees you in" line in the menu: the country must not be RU |
-| Amber icon, "working through the backup" | You can leave it, Claude works. To get your stable IP back, pick a live main server in **⇄ Change the main server** |
-| Amber icon, "the subscription has not updated" | **⟳ Update the subscription now**. If that fails, your provider may have changed the link: copy the new `https://…` link from the provider's website or bot and press **📋 New subscription link from the clipboard** |
-| Your provider subscription expired or was renewed | Copy the current `https://…` link and press **📋 New subscription link from the clipboard** |
-| Everything is broken, I want it back the way it was | **⏻ Turn the tunnel off (back to how it was)**, then **🔄 Restart Claude Desktop**. Your macOS proxy settings return to what they were |
-| Turned the tunnel on or off | **🔄 Restart Claude Desktop**: the window and the Code tab read proxy settings only at startup |
-| Changed networks (Wi-Fi ↔ cable, another hotspot) and Claude dropped | Wait a few seconds: the tunnel reconnects by itself. Still broken after a minute: **↻ Restart the tunnel** |
-| Codex, Antigravity or bb says "not available in your region" | Icon → **🧩 Apps through the tunnel**: tick that app (✓), then quit it (Cmd+Q) and open it again |
-| My AI app is not in the list | **➕ Add your own site…** in **🧩 Apps through the tunnel**, type its service address (for example `chat.mistral.ai`), restart the app |
-| Ticked an app, nothing changed | Quit that app completely (Cmd+Q) and open it again: apps read proxy settings at startup. Still broken: **↻ Restart the tunnel** |
-| Antigravity cannot sign in to Google with the tunnel on | Untick **Antigravity** in **🧩 Apps through the tunnel**, restart Antigravity, sign in, then tick it again |
+| Claude does not answer, "no connection", red icon | 1. **Restart the tunnel**, wait 10–20 seconds. 2. Still broken: hover **Server** (the row with the server name) and pick another. 3. Still broken: **Subscription → Update now**. 4. Still broken: **Turn the tunnel off** and turn your VPN app on: Claude goes through it as before |
+| Claude says "not available in your region" | Hover **Server** (the row with the server name) and pick another. Check the "Claude sees you in" line in the menu: the country must not be RU |
+| Amber icon, "working through the backup" | You can leave it, Claude works. To get your stable IP back, hover **Server** (the row with the server name) and pick a live main server |
+| Amber icon, "the subscription has not updated" | **Subscription → Update now**. If that fails, your provider may have changed the link: copy the new `https://…` link from the provider's website or bot and press **Subscription → New link from the clipboard** |
+| Your provider subscription expired or was renewed | Copy the current `https://…` link and press **Subscription → New link from the clipboard** |
+| Everything is broken, I want it back the way it was | **Turn the tunnel off**, then **Restart Claude Desktop**. Your macOS proxy settings return to what they were |
+| Turned the tunnel on or off | **Restart Claude Desktop**: the window and the Code tab read proxy settings only at startup |
+| Changed networks (Wi-Fi ↔ cable, another hotspot) and Claude dropped | Wait a few seconds: the tunnel reconnects by itself. Still broken after a minute: **Restart the tunnel** |
+| Codex, Antigravity or bb says "not available in your region" | Icon → **Apps through the tunnel**: tick that app (✓), then quit it (Cmd+Q) and open it again |
+| My AI app is not in the list | **Add your own site…** in **Apps through the tunnel**, type its service address (for example `chat.mistral.ai`), restart the app |
+| Ticked an app, nothing changed | Quit that app completely (Cmd+Q) and open it again: apps read proxy settings at startup. Still broken: **Restart the tunnel** |
+| Antigravity cannot sign in to Google with the tunnel on | Untick **Antigravity** in **Apps through the tunnel**, restart Antigravity, sign in, then tick it again |
 | No icon in the menu bar | Start SwiftBar (Applications → SwiftBar). With a crowded menu bar the icon may hide behind the notch: quit a few menu bar apps |
 
 ## If the menu did not help
@@ -49,7 +49,7 @@ Reinstalling is safe and keeps your settings:
 curl -fsSL https://raw.githubusercontent.com/naletchik/claude-tunnel/main/get.sh | zsh
 ```
 
-Logs are in `~/.config/claude-tunnel/logs/` (button **📄 Open logs**):
+Logs are in `~/.config/claude-tunnel/logs/` (button **Open logs**):
 - `update.log`: subscription updates and config changes;
 - `xray.log`: tunnel connections and errors.
 

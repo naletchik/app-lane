@@ -7,7 +7,6 @@
 D=$HOME/.config/claude-tunnel; A=$D/menubar-action.sh; U=gui/$(id -u)
 BAD_LOC=(RU CN HK BY IR KP SY CU MO)
 source $D/i18n.sh; source $D/notify.sh
-act() { print -r -- "$1 | bash=$A param1=$2${3:+ param2=$3}${4:+ param3=$4} terminal=false refresh=true"; }
 
 # --- collect state -------------------------------------------------------------------------------
 enabled=1; launchctl print-disabled $U 2>/dev/null | grep -q '"local.claude-tunnel.proxy" => disabled' && enabled=0
@@ -71,71 +70,109 @@ else
   case $state in green) print "🟢" ;; yellow) print "🟡" ;; red) print "🔴" ;; off) print "⚪" ;; esac
 fi
 print -- "---"
-print "$(t 'Claude tunnel' 'Claude-туннель') | size=11 color=gray"
+
+# Menu layout (native look: SF Symbols for icons so they line up, native checkmarks, few words):
+#   header + one status line → (problem: what to press) → info rows, each opening its own actions → main actions → help
+# Info rows get an explicit text color: SwiftBar greys out rows without an action, which made the menu look disabled.
+TXT='color=#1d1d1f,#f2f2f7'; DIM='color=#86868b,#98989d size=12'
+row()  { print -r -- "$1 | sfimage=$2 $TXT${3:+ $3}"; }                        # info row (label, symbol, extra)
+note() { print -r -- "$1 | $DIM"; }                                             # small grey hint
+act()  { local l=$1 sf=$2 x=$3 a=$4; shift 4                                     # button (label, symbol, extra, action, args)
+         print -r -- "$l | ${sf:+sfimage=$sf }${x:+$x }bash=$A param1=$a${1:+ param2=$1}${2:+ param3=$2} terminal=false refresh=true"; }
+# "today 10:48" / "yesterday 10:48" / "04.12 10:48" instead of a raw timestamp
+when() {
+  [[ -z $1 ]] && { t never никогда; return; }
+  local d=${1%% *} h=${1##* }
+  if [[ $d == $(date +%F) ]]; then print -r -- "$(t today сегодня) $h"
+  elif [[ $d == $(date -v-1d +%F) ]]; then print -r -- "$(t yesterday вчера) $h"
+  else print -r -- "${d[9,10]}.${d[6,7]} $h"; fi
+}
+servers_menu() {   # submenu items: pick the main server
+  for s in $servers; do act "--$s" "" "$([[ $s == $primary ]] && print checked=true)" pin $s; done
+  act "--$(t 'Do not pin (fastest)' 'Не закреплять (самый быстрый)')" "" "$([[ -z $primary ]] && print checked=true)" unpin
+}
+
+print -r -- "**$(t 'Claude tunnel' 'Claude-туннель')** | md=true size=14 $TXT"
+case $state in
+  green)  row "$(t 'Working' 'Работает')" checkmark.circle.fill "sfcolor=#34c759" ;;
+  yellow) row "$(t 'Working, but needs attention' 'Работает, но есть замечание')" exclamationmark.triangle.fill "sfcolor=#ff9f0a" ;;
+  red)    row "$(t 'No connection' 'Нет связи')" xmark.octagon.fill "sfcolor=#ff3b30" ;;
+  off)    row "$(t 'Off' 'Выключен')" pause.circle.fill "sfcolor=#8e8e93" ;;
+esac
 
 if [[ $state == off ]]; then
-  t "The tunnel is off, Claude goes through your VPN app as before" "Туннель выключен — Claude идёт через VPN-клиент, как раньше"
-  act "⏻ $(t 'Turn the tunnel on' 'Включить туннель')" on
-  print "$(t 'Then restart Claude Desktop' 'После включения перезапустите Claude Desktop') | size=11"
+  note "$(t 'Claude goes through your VPN app, as before' 'Claude идёт через VPN-клиент, как раньше')"
+  print -- "---"
+  act "$(t 'Turn the tunnel on' 'Включить туннель')" power "" on
+  note "$(t 'Then restart Claude Desktop' 'После включения перезапустите Claude Desktop')"
 else
   if [[ -n $problem ]]; then
-    print "$(t 'What happened:' 'Что случилось:') | size=11 color=gray"
-    print -r -- "$problem"
-    print "$(t 'What to press (in this order):' 'Что нажать (по порядку):') | size=11 color=gray"
+    print -r -- "$problem | $TXT size=12"
+    print -- "---"
+    note "$(t 'What to press, in this order' 'Что нажать, по порядку')"
     n=0
     for f in $fix; do (( n++ )); case $f in
-      restart) act "  $n. ↻ $(t 'Restart the tunnel' 'Перезапустить туннель')" restart ;;
-      server)  print "  $n. ⇄ $(t 'Switch to another server' 'Переключиться на другой сервер')"; for s in $servers; do act "--$s" pin $s; done ;;
-      update)  act "  $n. ⟳ $(t 'Update the subscription now' 'Обновить подписку сейчас')" update ;;
-      newsub)  act "  $n. 📋 $(t 'Paste a new subscription link from the clipboard' 'Вставить новую ссылку подписки из буфера')" newsub ;;
-      off)     act "  $n. ⏻ $(t 'Still broken: turn the tunnel off (Claude goes through your VPN app)' 'Не помогло — выключить туннель (Claude пойдёт через VPN-клиент)')" off ;;
+      restart) act "$n. $(t 'Restart the tunnel' 'Перезапустить туннель')" arrow.clockwise "" restart ;;
+      server)  row "$n. $(t 'Switch to another server' 'Переключиться на другой сервер')" arrow.left.arrow.right; servers_menu ;;
+      update)  act "$n. $(t 'Update the subscription now' 'Обновить подписку сейчас')" arrow.triangle.2.circlepath "" update ;;
+      newsub)  act "$n. $(t 'Paste a new subscription link' 'Вставить новую ссылку подписки')" doc.on.clipboard "" newsub ;;
+      off)     act "$n. $(t 'Still broken: turn the tunnel off' 'Не помогло — выключить туннель')" power "" off ;;
     esac; done
-    print -- "---"
   fi
-  [[ -n $loc ]] && print "$(t 'Claude sees you in' 'Claude видит вас'): $loc · $ip" || print "$(t 'Claude sees you in' 'Claude видит вас'): $(t 'no connection' 'нет связи')"
-  if [[ -n $primary ]]; then
-    print "$(t Server Сервер): ${cur:-$primary} ($([[ ${cur:-$primary} == $primary ]] && t main основной || t backup запасной))"
-    print "$(t Main Основной): $primary · $(t backup запасной): ${backup:-—} | size=11 color=gray"
-  else
-    print "$(t Server Сервер): ${cur:-$(t 'picked automatically' 'выбирается автоматически')} ($(t 'not pinned' 'не закреплён'))"
-  fi
-  (( happ_vpn )) && t "VPN app: on (Claude does not depend on it)" "VPN-клиент: включён — Claude от него не зависит" \
-                 || t "VPN app: off (Claude does not depend on it)" "VPN-клиент: выключен — Claude от него не зависит"
-  print "$(t 'Subscription updated' 'Подписка обновлена'): ${last_ok:-$(t never никогда)}$((( sub_stale )) && print ' ⚠️')"
   print -- "---"
-  act "↻ $(t 'Restart the tunnel' 'Перезапустить туннель')" restart
-  print "⇄ $(t 'Change the main server' 'Сменить основной сервер')"
-  for s in $servers; do act "--$s$([[ $s == $primary ]] && print ' ✓')" pin $s; done
-  act "--$(t 'Do not pin (fastest)' 'Не закреплять (самый быстрый)')" unpin
-  act "⟳ $(t 'Update the subscription now' 'Обновить подписку сейчас')" update
-  act "📋 $(t 'New subscription link from the clipboard' 'Новая ссылка подписки из буфера')" newsub
+  # where Claude sees you
+  if [[ -n $loc ]]; then row "$(t 'Claude sees you in' 'Claude видит вас'): $loc · $ip" globe
+  else row "$(t 'Claude sees you in' 'Claude видит вас'): $(t 'no connection' 'нет связи')" globe; fi
+  # server; the submenu switches the main one
+  if [[ -z $primary ]]; then
+    row "$(t Server Сервер): ${cur:-$(t 'picked automatically' 'выбирается автоматически')}" server.rack
+  elif [[ -n $cur && $cur != $primary ]]; then
+    row "$(t Server Сервер): $cur ($(t backup запасной))" server.rack
+  else
+    row "$(t Server Сервер): $primary" server.rack
+  fi
+  note "--$(t 'Main server' 'Основной сервер')"
+  servers_menu
+  [[ -n $primary ]] && { print -- "-----"; note "--$(t 'Backup' 'Запасной'): ${backup:-—}"; }
+  # subscription; the submenu updates it
+  row "$(t 'Subscription' 'Подписка'): $(when "$last_ok")$((( sub_stale )) && print ' ⚠︎')" arrow.triangle.2.circlepath
+  act "--$(t 'Update now' 'Обновить сейчас')" arrow.clockwise "" update
+  act "--$(t 'New link from the clipboard' 'Новая ссылка из буфера')" doc.on.clipboard "" newsub
   # several providers: the main subscription plus extra ones (sub-N.url), whose servers are named "PN-…"
-  print "🔗 $(t 'Subscriptions' 'Подписки')"
+  print -- "-----"
   /usr/bin/python3 $D/make-config.py --subs 2>/dev/null | while IFS=$'\t' read -r n k; do
     if (( n == 1 )); then
-      print -r -- "--$(t Main Основная): $k $(t servers серверов) | color=gray"
+      note "--$(t Main Основная): $k $(t servers серверов)"
     else
-      when=$(grep -F "Extra subscription $n updated" $D/logs/update.log 2>/dev/null | tail -1 | cut -c1-16)
-      old=1; [[ -n $when ]] && (( $(date +%s) - $(date -j -f '%Y-%m-%d %H:%M' "$when" +%s 2>/dev/null || print 0) < 86400 )) && old=0
-      print -r -- "--$(t Subscription Подписка) $n (P$n-…): $k $(t servers серверов) · $(t updated обновлена) ${when:-$(t never никогда)}$( (( old )) && print ' ⚠️')"
-      act "----✕ $(t 'Remove this subscription' 'Убрать эту подписку')" delsub $n
+      wsub=$(grep -F "Extra subscription $n updated" $D/logs/update.log 2>/dev/null | tail -1 | cut -c1-16)
+      old=1; [[ -n $wsub ]] && (( $(date +%s) - $(date -j -f '%Y-%m-%d %H:%M' "$wsub" +%s 2>/dev/null || print 0) < 86400 )) && old=0
+      print -r -- "--$(t Subscription Подписка) $n (P$n-…): $k $(t servers серверов) · $(when "$wsub")$( (( old )) && print ' ⚠︎') | sfimage=link $TXT"
+      act "----$(t 'Remove this subscription' 'Убрать эту подписку')" xmark "" delsub $n
     fi
   done
-  act "--➕ $(t "Add another provider's subscription (link from the clipboard)" 'Добавить подписку другого провайдера (ссылка из буфера)')" addsub
-  act "⏻ $(t 'Turn the tunnel off (back to how it was)' 'Выключить туннель (вернуть как было)')" off
+  act "--$(t "Add another provider's subscription (link from the clipboard)" 'Добавить подписку другого провайдера (ссылка из буфера)')" plus "" addsub
+  # the VPN app does not matter for Claude: one short line
+  (( happ_vpn )) && row "$(t 'VPN app: on, does not affect Claude' 'VPN-клиент: включён, на Claude не влияет')" lock.shield \
+                 || row "$(t 'VPN app: off, does not affect Claude' 'VPN-клиент: выключен, на Claude не влияет')" lock.shield
 fi
 # other apps whose service also goes through the tunnel (apps.txt); Claude is always on
-print "🧩 $(t 'Apps through the tunnel' 'Приложения через туннель')"
-print -r -- "--✓ Claude ($(t always всегда)) | color=gray"
+row "$(t 'Apps through the tunnel' 'Приложения через туннель')" square.grid.2x2
+print -r -- "--Claude ($(t always всегда)) | checked=true $DIM"
 /usr/bin/python3 $D/make-config.py --apps 2>/dev/null | while IFS=$'\t' read -r id on en ru dom; do
-  act "--$([[ $CT_LANG == ru ]] && print -r -- "$ru" || print -r -- "$en")$( (( on )) && print ' ✓')" app $id
+  act "--$([[ $CT_LANG == ru ]] && print -r -- "$ru" || print -r -- "$en")" "" "$( (( on )) && print checked=true)" app $id
 done
 for s in ${(f)"$(/usr/bin/python3 $D/make-config.py --sites 2>/dev/null)"}; do
-  print -r -- "--🌐 $s ✓"; act "----✕ $(t 'Remove from the tunnel' 'Убрать из туннеля')" site-del $s
+  print -r -- "--$s | checked=true $TXT"; act "----$(t 'Remove from the tunnel' 'Убрать из туннеля')" xmark "" site-del $s
 done
-act "--➕ $(t 'Add your own site…' 'Добавить свой сайт…')" site-add
-print -r -- "--$(t 'After a change, restart that app' 'После переключения перезапустите это приложение') | size=11 color=gray"
+print -- "-----"
+act "--$(t 'Add your own site…' 'Добавить свой сайт…')" plus "" site-add
+note "--$(t 'After a change, restart that app' 'После переключения перезапустите это приложение')"
 print -- "---"
-act "❓ $(t 'What to do if it does not work' 'Что делать, если не работает')" help
-act "📄 $(t 'Open logs' 'Открыть логи')" logs
-act "🔄 $(t 'Restart Claude Desktop' 'Перезапустить Claude Desktop')" restart-claude
+if [[ $state != off ]]; then
+  act "$(t 'Restart the tunnel' 'Перезапустить туннель')" arrow.clockwise "" restart
+  act "$(t 'Turn the tunnel off' 'Выключить туннель')" power "" off
+  print -- "---"
+fi
+act "$(t 'Restart Claude Desktop' 'Перезапустить Claude Desktop')" arrow.counterclockwise "" restart-claude
+act "$(t 'What to do if it does not work' 'Что делать, если не работает')" questionmark.circle "" help
+act "$(t 'Open logs' 'Открыть логи')" doc.text "" logs
