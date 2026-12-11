@@ -50,6 +50,8 @@ services | while IFS= read -r s; do
   done
   networksetup -setautoproxyurl "$s" "$PAC" </dev/null && networksetup -setautoproxystate "$s" on </dev/null
 done
+# leak guard (if installed): from now on direct connections to Anthropic are refused; disable.sh lifts it
+: > $D/leakguard.on
 # Verify the agents really answer; settings stay applied (fail-closed), but never claim success falsely.
 ok=0
 for i in 1 2 3 4 5 6 7 8; do

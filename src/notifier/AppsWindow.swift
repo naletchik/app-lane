@@ -271,6 +271,8 @@ struct AppsView: View {
                 Text(L("Checking…", "Проверяю…")).font(.caption).foregroundColor(.secondary)
             } else {
                 Button(L("Check now", "Проверить сейчас")) { model.checkNow() }
+                    .help(L("Opens each service once directly and once through the tunnel. Your internet provider and the services see the direct attempts.",
+                            "Открывает каждый сервис один раз напрямую и один раз через туннель. Прямые попытки видят ваш интернет-провайдер и сами сервисы."))
                 if let d = model.lastCheck {
                     Text(L("Checked", "Проверено") + " " + DateFormatter.localizedString(from: d, dateStyle: .short, timeStyle: .short))
                         .font(.caption).foregroundColor(.secondary)

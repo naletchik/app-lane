@@ -18,9 +18,13 @@ say "$(t 'Installing dependencies (Xray, SwiftBar)' 'Ставлю зависим
 
 say "$(t 'Copying files to' 'Копирую файлы в') $D"
 mkdir -p $D/logs $D/pac $D/menubar $LA
+# the folder holds the subscription, server keys and logs of visited addresses: owner only
+chmod 700 $D $D/logs
+for f in xray.log watch.log update.log; do touch $D/logs/$f; chmod 600 $D/logs/$f; done
 cp $REPO/src/*.sh $REPO/src/make-config.py $REPO/uninstall.sh $D/
 cp $REPO/TROUBLESHOOTING.md $D/TROUBLESHOOTING.md; cp $REPO/docs/ru/TROUBLESHOOTING.md $D/TROUBLESHOOTING.ru.md
 cp $REPO/src/menubar/*.sh $D/menubar/
+mkdir -p $D/leakguard; cp $REPO/src/leakguard/* $D/leakguard/   # templates for leakguard-setup.sh
 mkdir -p $D/icons; cp $REPO/assets/menubar/*.png $D/icons/   # menu bar status icons (outside menubar/: SwiftBar runs every file there)
 /usr/bin/python3 $D/make-config.py --pac $D/pac/proxy.pac >/dev/null   # Claude + the apps chosen in apps.txt
 chmod +x $D/*.sh $D/menubar/*.sh
@@ -41,6 +45,7 @@ done
 # The watch agent (auto-reconnect) is new in upgrades: if the tunnel is on, start it now; otherwise
 # restart it so it runs the freshly copied watch.sh.
 if launchctl print $U/local.claude-tunnel.proxy >/dev/null 2>&1; then
+  : > $D/leakguard.on   # the tunnel is on: the leak guard (once installed) should hold
   if launchctl print $U/local.claude-tunnel.watch >/dev/null 2>&1; then
     launchctl kickstart -k $U/local.claude-tunnel.watch || true
   else
@@ -77,5 +82,19 @@ if launchctl print-disabled $U | grep -q '"local.claude-tunnel.proxy" => disable
     fi
     say "$(t 'All set. Look for a tunnel arch with a dot in the menu bar (next to the clock).' 'Всё готово. Ищите арку тоннеля с точкой в строке меню (рядом с часами).')"
   fi
+fi
+# Leak guard: firewall rule that keeps Claude from reaching Anthropic past the tunnel (needs the Mac password)
+LGP=/Library/LaunchDaemons/local.claude-tunnel.leakguard.plist
+LGS="/Library/Application Support/claude-tunnel/leakguard.sh"
+if [[ ! -f $LGP ]]; then
+  t "Leak guard: while the tunnel is on, the Mac's firewall lets Claude reach Anthropic only through the tunnel." \
+    "Защита от утечек: пока туннель включён, файрвол Мака пускает Claude к Anthropic только через туннель."
+  read -r "?$(t 'Turn it on? macOS will ask for your Mac password once [Y/n] ' 'Включить? macOS один раз спросит пароль от Мака [Y/n] ')" a
+  [[ $a != [nN]* ]] && { $D/leakguard-setup.sh install || true; }
+elif ! sed "s#__FLAG__#$D/leakguard.on#g" $D/leakguard/leakguard.sh | cmp -s - "$LGS" \
+  || ! cmp -s $D/leakguard/leakguard.pf.conf "${LGS:h}/leakguard.pf.conf" \
+  || ! sed "s#__FLAG__#$D/leakguard.on#g" $D/leakguard/local.claude-tunnel.leakguard.plist.in | cmp -s - $LGP; then
+  t "The leak guard has an update; macOS will ask for your Mac password." "Для защиты от утечек есть обновление; macOS спросит пароль от Мака."
+  $D/leakguard-setup.sh install || true
 fi
 say "$(t "Done. If something goes wrong: click the icon, or read $D/TROUBLESHOOTING.md" "Готово. Если что-то пойдёт не так: нажмите на значок или откройте $D/TROUBLESHOOTING.ru.md")"

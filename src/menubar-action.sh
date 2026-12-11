@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Actions behind the menu bar buttons. Each one reports its result as a macOS notification.
-D=$HOME/.config/claude-tunnel; U=gui/$(id -u)
+D=$HOME/.config/claude-tunnel; U=gui/$(id -u); umask 077
 source $D/i18n.sh; source $D/notify.sh
 note() { ct_notify "$@"; }
 ok_after() {  # wait until Claude is reachable through the tunnel, then report
@@ -76,6 +76,12 @@ case $1 in
             switch $D/sites.txt "$dom" 1 "$dom" "$dom" ;;
   site-del) dom=$(/usr/bin/python3 $D/make-config.py --norm-site "$2") || exit 1
             switch $D/sites.txt "$dom" 0 "$dom" "$dom" ;;
+  leakguard-on)  # asks for the Mac password in the standard macOS dialog
+            if out=$($D/leakguard-setup.sh install 2>&1); then note "$(t 'Leak guard' 'Защита от утечек')" "$out"
+            else note "$(t 'Leak guard' 'Защита от утечек')" "$(print -r -- "$out" | tail -1)"; fi ;;
+  leakguard-off)
+            /usr/bin/osascript -e "display dialog \"$(t 'Remove the leak guard? While the tunnel is on, Claude could then reach Anthropic past the tunnel if something goes wrong.' 'Удалить защиту от утечек? Тогда при сбое Claude сможет обратиться к Anthropic мимо туннеля.')\" buttons {\"$(t Cancel Отмена)\", \"$(t Remove Удалить)\"} default button 1 with title \"Claude Tunnel\"" 2>/dev/null | grep -q "$(t Remove Удалить)" || exit 0
+            out=$($D/leakguard-setup.sh remove 2>&1); note "$(t 'Leak guard' 'Защита от утечек')" "$(print -r -- "$out" | tail -1)" ;;
   window)   # "What goes through the tunnel" (Claude Tunnel.app); it keeps one window and brings it forward
             "$D/Claude Tunnel.app/Contents/MacOS/claude-tunnel-notify" --apps &>/dev/null &! ;;
   help)     # the formatted page on GitHub; offline: the local copy in Quick Look

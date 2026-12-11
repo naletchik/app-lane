@@ -41,8 +41,6 @@ cleanup() {
   rm -f $SUBTMP $NEW $NEW.t.json $D/sub*.cache.new.$$(N) $D/sub*.url.tmp.$$(N)
   tail -n 300 $LOG > $LOG.tmp.$$ 2>/dev/null && mv $LOG.tmp.$$ $LOG
   rm -rf $LOCK
-  # after a scheduled or menu update (not a rebuild or a new link): check which installed apps need the tunnel
-  (( ! REBUILD )) && [[ -z $CAND && -x $D/check-apps.sh ]] && $D/check-apps.sh &>/dev/null &!
 }
 trap cleanup EXIT
 trap 'exit 1' INT TERM HUP
@@ -69,7 +67,9 @@ fetch() {
     for ua in "Happ/2.0"; do
       rm -f $SUBTMP
       # URL goes via stdin (-K -), so it never appears in `ps`
-      print -r -- "url = \"$URL\"" | curl -fsSLg --max-time 20 $px -A "$ua" -K - -o $SUBTMP 2>/dev/null || continue
+      # https only, redirects included: a plain-http link or redirect would let anyone on the network swap the servers
+      print -r -- "url = \"$URL\"" | curl -fsSLg --proto =https --proto-redir =https --max-filesize 5000000 \
+        --max-time 20 $px -A "$ua" -K - -o $SUBTMP 2>/dev/null || continue
       [[ -s $SUBTMP ]] || continue
       # accepted only if >=1 provider server survives parsing, filtering and xray parsing
       $PY $D/make-config.py --check-sub $SUBTMP >/dev/null 2>&1 || continue
@@ -97,6 +97,7 @@ elif (( ! REBUILD )); then
     [[ -s $f ]] || continue
     n=1; [[ ${f:t} == sub-* ]] && { n=${${f:t}#sub-}; n=${n%.url}; }
     s=$(subname $n)
+    if [[ $(<$f) != https://* ]]; then log "WARNING: $s update failed: the link is not https://, paste an https link (using the last working copy)"; continue; fi
     if got=$(fetch $f $(cache_of $n)); then log "${(C)s[1]}${s[2,-1]} updated ($got)"
     else log "WARNING: $s update failed, using the last working copy"; fi
   done

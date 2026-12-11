@@ -29,6 +29,9 @@ macOS shows a notification from **Claude Tunnel** when the icon turns red or amb
 | Changed networks (Wi-Fi ↔ cable, another hotspot) and Claude dropped | Wait a few seconds: the tunnel reconnects by itself. Still broken after a minute: **Restart the tunnel** |
 | Codex, Antigravity or bb says "not available in your region" | Icon → **Apps through the tunnel** → **What goes through the tunnel…**: turn that app on, then quit it (Cmd+Q) and open it again |
 | Some app (a game, a launcher, a messenger) cannot connect | Same window, after **Check now**: an orange mark next to that app → turn it on and restart the app. No mark → it works without the tunnel, so the problem is elsewhere (the app's own servers, your network) |
+| A program (a script, a terminal tool) cannot reach claude.ai or api.anthropic.com while the tunnel is on | It ignores the proxy settings, so the leak guard stops it. Give it the proxy: `export HTTPS_PROXY=http://127.0.0.1:2080`, or turn the tunnel off |
+| "Leak guard: not active yet" in the menu | Wait a minute; still there → press it to reinstall (asks for the Mac password) |
+| A subscription link is refused | It must start with `https://`; ask your provider for the https link |
 | My app is not in the list | The window's **Sites** tab (or **Add your own site…** in the menu), type its service address (for example `chat.mistral.ai`), restart the app |
 | Ticked an app, nothing changed | Quit that app completely (Cmd+Q) and open it again: apps read proxy settings at startup. Still broken: **Restart the tunnel** |
 | Antigravity cannot sign in to Google with the tunnel on | Untick **Antigravity** in **Apps through the tunnel**, restart Antigravity, sign in, then tick it again |

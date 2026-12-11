@@ -26,7 +26,7 @@ Read before working:
 ## Checks (same as CI, `.github/workflows/check.yml`)
 
 ```bash
-for f in get.sh install.sh uninstall.sh src/*.sh src/menubar/*.sh; do zsh -n "$f"; done
+for f in get.sh install.sh uninstall.sh src/*.sh src/menubar/*.sh src/leakguard/*.sh; do zsh -n "$f"; done
 python3 -m py_compile src/make-config.py
 python3 src/make-config.py --check-sub tests/sample-subscription.json
 python3 src/make-config.py --check-sub tests/sample-links.txt

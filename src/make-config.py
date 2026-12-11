@@ -361,16 +361,20 @@ def build(srv):
         selector = ["s-" + pins[0] + "."]
         backup = pins[1] if len(pins) > 1 else next(n for n in names + pins if n != pins[0])
         fallback = "s-" + backup + "."
-    direct = {"tag": "direct", "protocol": "freedom",
-              "streamSettings": {"sockopt": {"interface": "__IFACE__"}}}
+    # Everything that is not Claude or a chosen app follows the Mac's normal routing (the VPN app's TUN when it
+    # is on): HTTPS_PROXY points every GUI program at Xray, so binding "direct" to the physical card would move
+    # all their traffic off the VPN to the real IP. Only Xray's own DNS (server names) and the servers use the card.
+    direct = {"tag": "direct", "protocol": "freedom"}
+    direct_nic = {"tag": "direct-nic", "protocol": "freedom",
+                  "streamSettings": {"sockopt": {"interface": "__IFACE__"}}}
     cfg = {
         "log": {"loglevel": "warning"},
-        "dns": {"servers": ["8.8.8.8", "1.1.1.1"]},
+        "dns": {"servers": ["8.8.8.8", "1.1.1.1"], "tag": "dns-internal"},
         "inbounds": [
             {"tag": "in", "listen": "127.0.0.1", "port": 2080, "protocol": "http"},
             {"tag": "in-all", "listen": "127.0.0.1", "port": 2083, "protocol": "socks", "settings": {"udp": False}},
         ],
-        "outbounds": [direct, *outs],
+        "outbounds": [direct, direct_nic, *outs],
         # judged on several recent probes, so one timed-out probe does not move Claude to the backup
         "burstObservatory": {"subjectSelector": ["s-"],
                              "pingConfig": {"destination": "https://claude.ai/cdn-cgi/trace", "interval": "30s",
@@ -380,6 +384,7 @@ def build(srv):
             "balancers": [{"tag": "claude", "selector": selector, "strategy": {"type": "leastPing"},
                            "fallbackTag": fallback}],
             "rules": [
+                {"inboundTag": ["dns-internal"], "outboundTag": "direct-nic"},
                 {"ip": PRIVATE, "outboundTag": "direct"},
                 {"inboundTag": ["in-all"], "balancerTag": "claude"},
                 {"domain": ["domain:" + d for d in tunnel_domains()], "balancerTag": "claude"},
@@ -513,7 +518,7 @@ def fetch_status(url, via, iface, timeout=8):
 
     c = Conn(host, 443, timeout=timeout)
     try:
-        c.request("GET", path, headers={"User-Agent": "Mozilla/5.0 (Macintosh) claude-tunnel-check",
+        c.request("GET", path, headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15",
                                         "Accept": "*/*", "Connection": "close"})
         return c.getresponse().status
     except ssl.SSLError:

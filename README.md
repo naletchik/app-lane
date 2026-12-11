@@ -69,6 +69,7 @@ claude-tunnel takes the servers from **your own VPN subscription** and keeps one
    - When asked for the subscription, just press <kbd>Enter</kbd>: the link is taken from your clipboard.
    - "Turn the tunnel on now?" → <kbd>Enter</kbd>.
    - "Restart Claude Desktop now?" → <kbd>Enter</kbd>.
+   - "Leak guard… Turn it on?" → <kbd>Enter</kbd>, then type your Mac password in the macOS window.
 5. **Look at the menu bar** (top right, next to the clock). You should see a **tunnel arch with a dot**, in the same color as the other menu bar icons (<picture><source media="(prefers-color-scheme: dark)" srcset="assets/menubar/dark/green.png"><img src="assets/menubar/green.png" width="18" alt="green"></picture>). Done.
 
 > [!TIP]
@@ -97,13 +98,13 @@ Everything lives in the **menu bar icon**:
 
 When something goes wrong, the top of the menu says **what happened** and **which buttons to press, in order**. You also get a notification from **Claude Tunnel** (with its own icon) when the icon turns yellow or red; the first time, macOS asks to allow it.
 
-The menu has three groups. **Status**: where Claude sees you, the server (click to pick another main one), the subscription (click to update it, paste a new link or add a second provider), the VPN app, and the apps that go through the tunnel. **Tunnel**: restart, turn off. **Help**: restart Claude Desktop, what to do if it does not work, open logs.
+The menu has three groups. **Status**: where Claude sees you, the server (click to pick another main one), the subscription (click to update it, paste a new link or add a second provider), the VPN app, the leak guard, and the apps that go through the tunnel. **Tunnel**: restart, turn off. **Help**: restart Claude Desktop, what to do if it does not work, open logs.
 
 ### Other apps and your own sites
 
 Click the icon → **Apps through the tunnel** → **What goes through the tunnel…**. The window lists the apps from the list below that are installed on your Mac (with their icons), then the other services, and a **Sites** tab for your own sites. Turn an app on with its switch, then quit it (Cmd+Q) and open it again. Claude's switch turns the whole tunnel on or off: Claude is what the tunnel is for. Only the app's own service goes through the tunnel, the rest of your traffic is unchanged.
 
-**Which apps need the tunnel?** An orange mark next to an app means it does not work without the tunnel and is off (point at the mark for the hint). Claude Tunnel opens the service's address on your normal connection (bypassing the VPN app too) and through the tunnel and compares the answers. It checks the installed apps after every subscription update (every 6 hours) and **Check now** checks them at once. If an installed app works only through the tunnel and is not turned on, you get one notification; click it to open the window.
+**Which apps need the tunnel?** An orange mark next to an app means it does not work without the tunnel and is off (point at the mark for the hint). Claude Tunnel opens the service's address on your normal connection (bypassing the VPN app too) and through the tunnel and compares the answers. The check runs only when you press **Check now**: the direct attempts come from your real IP, and your internet provider and the services can see them, so it never runs by itself.
 
 Without the Xcode Command Line Tools the window cannot be built; then the submenu lists the whole catalog with checkmarks, as before.
 
@@ -215,20 +216,22 @@ Click the icon → **Turn the tunnel off**. Your previous proxy settings come ba
 - **Pinned server.** Claude uses the main server while it is alive and a fixed backup if it dies, so your IP stays the same across restarts.
 - **Reconnects by itself.** After switching on the Mac, waking it from sleep, turning Wi-Fi back on or changing networks, the tunnel comes back on its own. If Claude stops answering through it while the internet works, the tunnel restarts itself.
 - **No leaks.** If the tunnel is down, Claude does not fall back to your direct connection; it gets a connection error.
+- **Leak guard** (turned on during install, or in the menu: **Leak guard: off — turn on…**). While the tunnel is on, the Mac's built-in firewall refuses every direct connection to Anthropic's network. Even if something goes around the tunnel (the first seconds after login, a program that ignores the proxy), it cannot reach Claude's servers directly; Claude shows "no connection" instead. Not covered: a VPN app in a mode that hides real addresses from the Mac (fake-ip DNS) can still carry such a connection through its own server. The rule applies to every user account on this Mac. Turning the tunnel off lifts the rule, and Claude goes through your VPN app as before. It needs your Mac password once.
 - **How Claude Desktop connects:** the app window uses a system PAC file that covers Claude's domains only; the Code tab uses `HTTPS_PROXY` / `HTTP_PROXY`.
 
 Details for developers: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Limitations
 
-- While the tunnel is on, **other traffic from the Code tab** (git, npm, downloads) goes direct, not through the VPN app.
+- Everything except Claude and the apps you chose goes the usual way: through your VPN app when it is on, directly when it is off.
+- While the leak guard is on, programs that ignore the proxy settings cannot reach Claude at all (that is the point); turn the tunnel off to let them through your VPN app.
 - Encrypted `happ://crypt…` links and Shadowsocks (`ss://`) servers are not supported yet.
 - Works on this Mac only. Your phone is not affected.
 
 ## Uninstall
 
 ```bash
-~/.config/claude-tunnel/uninstall.sh   # turns the tunnel off, restores proxy settings, removes the services
+~/.config/claude-tunnel/uninstall.sh   # turns the tunnel off, restores proxy settings, removes the services and the leak guard (asks for the Mac password)
 rm -rf ~/.config/claude-tunnel         # optional: subscription, logs, settings
 ```
 
@@ -239,6 +242,10 @@ SwiftBar and Xray are removed separately: `brew uninstall --cask swiftbar`, `bre
 - The subscription link and server keys are stored only in `~/.config/claude-tunnel` (mode 0600), never sent anywhere else and never committed to git.
 - The link is passed to `curl` through stdin, so it does not show up in the process list.
 - Local ports (2080, 2081, 2083) listen on `127.0.0.1` only.
+- Subscription links must be `https://`; plain `http://` links and redirects to `http://` are refused, so nobody on your network can swap the servers.
+- The settings folder and logs are readable by your Mac user only.
+- The leak guard is the only part that runs as administrator: a small script and a firewall rule in `/Library/Application Support/claude-tunnel` and `/Library/LaunchDaemons`, owned by the system. It only checks whether the tunnel is on and never runs anything from your folder.
+- The install command downloads the current version from this repository. You can read [get.sh](get.sh) before running it.
 
 ## Disclaimer
 

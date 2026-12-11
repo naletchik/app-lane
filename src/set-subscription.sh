@@ -7,7 +7,7 @@ D=~/.config/claude-tunnel; umask 077
 source $D/i18n.sh
 url=$(pbpaste | head -1 | tr -d '[:space:]')
 url=${url#happ://add/}   # Happ's import link wraps the plain one: happ://add/https://…
-[[ $url == http*://* ]] || { t "The clipboard has no subscription link (https://…). A happ://crypt… link is encrypted: you need the plain https link." "В буфере нет ссылки подписки (https://…). Если это happ://crypt… — такой формат зашифрован, нужна обычная https-ссылка."; exit 1; }
+[[ $url == https://* ]] || { t "The clipboard has no subscription link (https://…, plain http:// is not accepted). A happ://crypt… link is encrypted: you need the plain https link." "В буфере нет ссылки подписки (https://…, обычный http:// не принимается). Если это happ://crypt… — такой формат зашифрован, нужна обычная https-ссылка."; exit 1; }
 slot=1
 if [[ $1 == --add && -s $D/subscription.url ]]; then
   for f in $D/subscription.url $D/sub-<2->.url(N); do

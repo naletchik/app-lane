@@ -8,6 +8,7 @@
 # All code is inside main(): zsh has parsed it before it runs, so install.sh may replace this file mid-loop.
 main() {
   zmodload zsh/datetime zsh/stat
+  umask 077
   local D=~/.config/claude-tunnel
   local LOG=$D/logs/watch.log LABEL=gui/$(id -u)/local.claude-tunnel.proxy IFF=$D/run.iface
   local STEP=5            # seconds between network checks

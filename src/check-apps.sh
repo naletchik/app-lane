@@ -1,7 +1,9 @@
 #!/bin/zsh
 # Checks whether the installed (and chosen) apps of the catalog work without the tunnel, and tells the user once
 # when an installed app that is not in the tunnel only works through it.
-#   check-apps.sh            check and notify (run by update.sh after the scheduled update)
+# Runs only when the user asks: the check opens each service directly from the real IP (and through the tunnel),
+# which the user's ISP and the services can see, so it never runs on a schedule.
+#   check-apps.sh            check and notify
 #   check-apps.sh --quiet    check only (the window's "Check now")
 # Results: probe.json (read by the window). Notified apps: probe-notified.txt, one id per line, so each app is
 # suggested at most once; turning it on and off again does not repeat the suggestion.

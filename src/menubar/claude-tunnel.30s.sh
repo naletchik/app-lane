@@ -154,6 +154,15 @@ else
   # the VPN app does not matter for Claude: one short line
   (( happ_vpn )) && row "$(t 'VPN app: on, does not affect Claude' 'VPN-клиент: включён, на Claude не влияет')" lock.shield \
                  || row "$(t 'VPN app: off, does not affect Claude' 'VPN-клиент: выключен, на Claude не влияет')" lock.shield
+  # leak guard: the firewall keeps Claude from reaching Anthropic past the tunnel
+  case $($D/leakguard-setup.sh status 2>/dev/null) in
+    on)      row "$(t 'Leak guard: on' 'Защита от утечек: включена')" checkmark.shield
+             act "--$(t 'Remove the leak guard…' 'Удалить защиту от утечек…')" xmark "" leakguard-off ;;
+    waiting) row "$(t 'Leak guard: not active yet ⚠︎' 'Защита от утечек: пока не действует ⚠︎')" exclamationmark.shield
+             act "--$(t 'Reinstall it (asks for the Mac password)' 'Переустановить (спросит пароль от Мака)')" arrow.clockwise "" leakguard-on ;;
+    *)       act "$(t 'Leak guard: off — turn on…' 'Защита от утечек: выключена — включить…')" shield "" leakguard-on
+             note "$(t 'Claude will reach Anthropic only through the tunnel' 'Claude будет ходить к Anthropic только через туннель')" ;;
+  esac
 fi
 # other apps whose service also goes through the tunnel (apps.txt); Claude is always on.
 # With Claude Tunnel.app the full choice is its window and the submenu lists only what is on;

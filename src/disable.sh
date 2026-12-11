@@ -17,6 +17,7 @@ networksetup -listallnetworkservices </dev/null | tail -n +2 | sed 's/^\*//' | w
   networksetup -setautoproxystate "$s" $st </dev/null
 done
 rm -f $BK
+rm -f $D/leakguard.on   # leak guard (if installed) lifts its rule: Claude may go through the VPN app again
 # remove our proxy variables (not ones someone else changed since), then restore what enable.sh found
 EB=$D/env-backup.tsv
 for v in HTTPS_PROXY HTTP_PROXY NO_PROXY; do
