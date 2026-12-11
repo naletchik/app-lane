@@ -64,8 +64,9 @@ case $1 in
             name=$(cut -f3 <<< "$row"); [[ $CT_LANG == ru ]] && name=$(cut -f4 <<< "$row")
             now=$(( 1 - $(cut -f2 <<< "$row") ))
             switch $D/apps.txt "$2" $now "$name" "$(cut -f5 <<< "$row")" ;;
-  site-add) # the user's own site: ask for an address, keep it in sites.txt
-            in=$(/usr/bin/osascript -e "text returned of (display dialog \"$(t 'Site that should go through the tunnel (for example cursor.com). Its subdomains are included.' 'Сайт, который должен идти через туннель (например, cursor.com). Поддомены включаются тоже.')\" default answer \"\" with title \"$(t 'Add your own site' 'Добавить свой сайт')\")" 2>/dev/null) || exit 0
+  site-add) # the user's own site (from the window, or asked for here), kept in sites.txt
+            in=$2
+            [[ -n $in ]] || in=$(/usr/bin/osascript -e "text returned of (display dialog \"$(t 'Site that should go through the tunnel (for example cursor.com). Its subdomains are included.' 'Сайт, который должен идти через туннель (например, cursor.com). Поддомены включаются тоже.')\" default answer \"\" with title \"$(t 'Add your own site' 'Добавить свой сайт')\")" 2>/dev/null) || exit 0
             if ! dom=$(/usr/bin/python3 $D/make-config.py --norm-site "$in"); then
               note "$(t 'Site not added' 'Сайт не добавлен')" "$(t 'Type a site address like cursor.com' 'Введите адрес сайта вида cursor.com')"; exit 1
             fi
@@ -75,6 +76,8 @@ case $1 in
             switch $D/sites.txt "$dom" 1 "$dom" "$dom" ;;
   site-del) dom=$(/usr/bin/python3 $D/make-config.py --norm-site "$2") || exit 1
             switch $D/sites.txt "$dom" 0 "$dom" "$dom" ;;
+  window)   # "What goes through the tunnel" (Claude Tunnel.app); it keeps one window and brings it forward
+            "$D/Claude Tunnel.app/Contents/MacOS/claude-tunnel-notify" --apps &>/dev/null &! ;;
   help)     # the formatted page on GitHub; offline: the local copy in Quick Look
             url=https://github.com/naletchik/claude-tunnel/blob/main/$([[ $CT_LANG == ru ]] && print docs/ru/)TROUBLESHOOTING.md
             if /usr/bin/curl -sI --max-time 4 -o /dev/null https://github.com; then /usr/bin/open "$url"

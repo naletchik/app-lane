@@ -99,11 +99,15 @@ When something goes wrong, the top of the menu says **what happened** and **whic
 
 The menu has three groups. **Status**: where Claude sees you, the server (click to pick another main one), the subscription (click to update it, paste a new link or add a second provider), the VPN app, and the apps that go through the tunnel. **Tunnel**: restart, turn off. **Help**: restart Claude Desktop, what to do if it does not work, open logs.
 
-### Other AI apps and your own sites
+### Other apps and your own sites
 
-Click the icon → **Apps through the tunnel** and tick an app. Then quit that app (Cmd+Q) and open it again. Claude is always on. Only the app's own service goes through the tunnel, the rest of your traffic is unchanged:
+Click the icon → **Apps through the tunnel** → **What goes through the tunnel…**. The window lists the apps from the list below that are installed on your Mac (with their icons), then the other services, and a **Sites** tab for your own sites. Turn an app on with its switch, then quit it (Cmd+Q) and open it again. Claude's switch turns the whole tunnel on or off: Claude is what the tunnel is for. Only the app's own service goes through the tunnel, the rest of your traffic is unchanged.
 
-| Menu item | Goes through the tunnel | Why this set |
+**Which apps need the tunnel?** An orange mark next to an app means it does not work without the tunnel and is off (point at the mark for the hint). Claude Tunnel opens the service's address on your normal connection (bypassing the VPN app too) and through the tunnel and compares the answers. It checks the installed apps after every subscription update (every 6 hours) and **Check now** checks them at once. If an installed app works only through the tunnel and is not turned on, you get one notification; click it to open the window.
+
+Without the Xcode Command Line Tools the window cannot be built; then the submenu lists the whole catalog with checkmarks, as before.
+
+| App or service | Goes through the tunnel | Why this set |
 |---|---|---|
 | Codex / ChatGPT (OpenAI) | `openai.com`, `chatgpt.com`, `oaistatic.com`, `oaiusercontent.com` | The Codex app (installed as ChatGPT.app), Codex CLI and ChatGPT: API, sign-in, files |
 | Antigravity (Google) | `antigravity.google` and the Gemini API hosts only: `cloudcode-pa`, `daily-cloudcode-pa`, `aicode`, `businessaicode`, `generativelanguage`, `aiplatform` `.googleapis.com` | Not all of `google.com`: that would move Search, YouTube, Gmail and Maps to the tunnel too. Google sign-in stays on your normal connection |
@@ -115,8 +119,13 @@ Click the icon → **Apps through the tunnel** and tick an app. Then quit that a
 | Perplexity | `perplexity.ai`, `pplx.ai` | |
 | Grok (xAI) | `grok.com`, `x.ai` | |
 | Zed (AI) | `zed.dev` | Zed's hosted AI and sign-in |
+| JetBrains IDEs and AI | `jetbrains.com`, `jetbrains.ai`, `grazie.ai` and other JetBrains domains | Sign-in, licences, plugins, JetBrains AI |
+| ElevenLabs | `elevenlabs.io`, `elevenlabs.com`, `elevenlabsusercontent.com` | |
+| TrainingPeaks Virtual | `indievelo.com`, `indievelo.net`, `trainingpeaks.com` | The launcher and the game; sign-in goes through TrainingPeaks |
+| Docker (Docker Hub) | `docker.com`, `docker.io`, `dockerstatic.com` and Docker Hub's image storage | Pulling images, sign-in |
+| Discord, Spotify, Notion, Figma, Slack, Zoom | each service's own domains | Lists from the community list [v2fly/domain-list-community](https://github.com/v2fly/domain-list-community) (geosite) |
 
-**Your app is not in the list?** Press **Add your own site…** and type the address of its service, for example `chat.mistral.ai` (a full link also works, it is trimmed to the site). Subdomains are included. To remove a site: point at the site → **Remove from the tunnel**.
+**Your app is not in the list?** In the window open **Sites** (or press **Add your own site…** in the menu) and type the address of its service, for example `chat.mistral.ai` (a full link also works, it is trimmed to the site). Subdomains are included. To remove a site: the minus next to it in the window, or point at the site in the menu → **Remove from the tunnel**.
 
 These domains go through the tunnel in your browsers too (for example chatgpt.com in Safari), and the "Claude sees you in" line still checks Claude only.
 

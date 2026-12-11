@@ -155,10 +155,15 @@ else
   (( happ_vpn )) && row "$(t 'VPN app: on, does not affect Claude' 'VPN-клиент: включён, на Claude не влияет')" lock.shield \
                  || row "$(t 'VPN app: off, does not affect Claude' 'VPN-клиент: выключен, на Claude не влияет')" lock.shield
 fi
-# other apps whose service also goes through the tunnel (apps.txt); Claude is always on
+# other apps whose service also goes through the tunnel (apps.txt); Claude is always on.
+# With Claude Tunnel.app the full choice is its window and the submenu lists only what is on;
+# without it (no Command Line Tools) the submenu lists the whole catalog.
+win=0; [[ -x "$D/Claude Tunnel.app/Contents/MacOS/claude-tunnel-notify" ]] && win=1
 row "$(t 'Apps through the tunnel' 'Приложения через туннель')" square.grid.2x2
+(( win )) && { act "--$(t 'What goes through the tunnel…' 'Что идёт через туннель…')" slider.horizontal.3 "" window; print -- "-----"; }
 print -r -- "--Claude ($(t always всегда)) | checked=true $DIM"
 /usr/bin/python3 $D/make-config.py --apps 2>/dev/null | while IFS=$'\t' read -r id on en ru dom; do
+  (( win && ! on )) && continue
   act "--$([[ $CT_LANG == ru ]] && print -r -- "$ru" || print -r -- "$en")" "" "$( (( on )) && print checked=true)" app $id
 done
 for s in ${(f)"$(/usr/bin/python3 $D/make-config.py --sites 2>/dev/null)"}; do

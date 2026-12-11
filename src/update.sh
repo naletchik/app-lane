@@ -41,6 +41,8 @@ cleanup() {
   rm -f $SUBTMP $NEW $NEW.t.json $D/sub*.cache.new.$$(N) $D/sub*.url.tmp.$$(N)
   tail -n 300 $LOG > $LOG.tmp.$$ 2>/dev/null && mv $LOG.tmp.$$ $LOG
   rm -rf $LOCK
+  # after a scheduled or menu update (not a rebuild or a new link): check which installed apps need the tunnel
+  (( ! REBUILD )) && [[ -z $CAND && -x $D/check-apps.sh ]] && $D/check-apps.sh &>/dev/null &!
 }
 trap cleanup EXIT
 trap 'exit 1' INT TERM HUP

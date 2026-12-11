@@ -6,6 +6,9 @@
   make-config.py --pac FILE         write the PAC file for Claude + the apps chosen in apps.txt
   make-config.py --apps             list the optional apps: id, on (1/0), English name, Russian name, first domain (tab-separated)
   make-config.py --sites            list the user's own sites from sites.txt
+  make-config.py --catalog          the app catalog as JSON: on/off, installed path, last check; plus the own sites
+  make-config.py --probe [all|ID..] check whether apps work without the tunnel (default: installed and chosen);
+                                    writes probe.json, prints id, verdict, installed, on, en, ru, direct, tunnel
   make-config.py --listed DOMAIN    exit 0 if DOMAIN is in the tunnel list exactly
   make-config.py --covered DOMAIN   exit 0 if DOMAIN already goes through the tunnel
   make-config.py --norm-site TEXT   print TEXT as a clean domain (from a URL or host), exit 1 if it is not one
@@ -14,33 +17,94 @@ import base64, copy, json, pathlib, re, sys, urllib.parse, uuid
 
 DIR = pathlib.Path.home() / ".config/claude-tunnel"
 CLAUDE = ["claude.ai", "claude.com", "anthropic.com", "claudeusercontent.com", "claude.site"]
-# Optional apps that can also go through the tunnel (menu bar: "Apps through the tunnel").
-# The choice is one id per line in apps.txt. Each entry lists whole domains (with subdomains) or exact
-# hosts, kept as narrow as the app allows: everything listed here also leaves via the tunnel in browsers.
+# Optional apps and services that can also go through the tunnel (window "What goes through the tunnel",
+# menu bar). The choice is one id per line in apps.txt. Per entry:
+#   en, ru   name in the interface
+#   domains  whole domains (with subdomains) or exact hosts, kept as narrow as the app allows: everything listed
+#            here also leaves via the tunnel in browsers
+#   bundles  macOS bundle ids that mean "this app is installed" (a trailing "." matches a prefix); none = a web service
+#   probe    a URL fetched directly and through the tunnel to tell whether the service works without the tunnel
+# Domains of services outside AI come from v2fly/domain-list-community (geosite) where it has them.
 APPS = {
     # Codex desktop app (ChatGPT.app), Codex CLI, ChatGPT: API, sign-in, web assets
-    "openai": ("Codex / ChatGPT (OpenAI)", "Codex / ChatGPT (OpenAI)",
-               ["openai.com", "chatgpt.com", "oaistatic.com", "oaiusercontent.com"]),
+    "openai": {"en": "ChatGPT / Codex (OpenAI)", "ru": "ChatGPT / Codex (OpenAI)",
+               "domains": ["openai.com", "chatgpt.com", "oaistatic.com", "oaiusercontent.com"],
+               "bundles": ["com.openai.chat", "com.openai.codex"], "probe": "https://api.openai.com/v1/models"},
     # Antigravity: only its own site and the Gemini/Cloud Code API hosts, not google.com or googleapis.com
     # as a whole (that would move Search, YouTube, Gmail, Maps etc. to the tunnel). Google sign-in stays direct.
-    "google": ("Antigravity (Google)", "Antigravity (Google)",
-               ["antigravity.google", "cloudcode-pa.googleapis.com", "daily-cloudcode-pa.googleapis.com",
-                "aicode.googleapis.com", "businessaicode.googleapis.com", "generativelanguage.googleapis.com",
-                "aiplatform.googleapis.com"]),
+    "google": {"en": "Antigravity (Google)", "ru": "Antigravity (Google)",
+               "domains": ["antigravity.google", "cloudcode-pa.googleapis.com", "daily-cloudcode-pa.googleapis.com",
+                           "aicode.googleapis.com", "businessaicode.googleapis.com",
+                           "generativelanguage.googleapis.com", "aiplatform.googleapis.com"],
+               "bundles": ["com.google.antigravity"],
+               "probe": "https://generativelanguage.googleapis.com/v1beta/models"},
     # bb (getbb.app): its own site/marketplace; its Claude Code agents already use the Claude domains,
     # its Codex agents need the "openai" entry
-    "bb": ("bb (getbb.app)", "bb (getbb.app)", ["getbb.app"]),
-    "cursor": ("Cursor", "Cursor", ["cursor.sh", "cursor.com", "cursorapi.com"]),
-    "windsurf": ("Windsurf / Codeium", "Windsurf / Codeium", ["windsurf.com", "codeium.com", "codeiumdata.com"]),
-    # Copilot API only: github.com itself (sign-in, git) stays direct
-    "copilot": ("GitHub Copilot", "GitHub Copilot", ["githubcopilot.com", "copilot-proxy.githubusercontent.com"]),
+    "bb": {"en": "bb (getbb.app)", "ru": "bb (getbb.app)", "domains": ["getbb.app"],
+           "bundles": ["dev.bb.desktop"], "probe": "https://getbb.app/"},
+    "cursor": {"en": "Cursor", "ru": "Cursor", "domains": ["cursor.sh", "cursor.com", "cursorapi.com"],
+               "bundles": ["com.todesktop.230313mzl4w4u92"], "probe": "https://api2.cursor.sh/"},
+    "windsurf": {"en": "Windsurf / Codeium", "ru": "Windsurf / Codeium",
+                 "domains": ["windsurf.com", "codeium.com", "codeiumdata.com"],
+                 "bundles": ["com.exafunction.windsurf"], "probe": "https://windsurf.com/"},
+    # Copilot API only: github.com itself (sign-in, git) stays direct. Shown as installed with VS Code.
+    "copilot": {"en": "GitHub Copilot", "ru": "GitHub Copilot",
+                "domains": ["githubcopilot.com", "copilot-proxy.githubusercontent.com"],
+                "bundles": ["com.microsoft.VSCode"], "probe": "https://api.githubcopilot.com/"},
     # Gemini web/app and AI Studio, again without the rest of Google
-    "gemini": ("Gemini, AI Studio (Google)", "Gemini, AI Studio (Google)",
-               ["gemini.google.com", "aistudio.google.com", "alkalimakersuite-pa.clients6.google.com",
-                "generativelanguage.googleapis.com"]),
-    "perplexity": ("Perplexity", "Perplexity", ["perplexity.ai", "pplx.ai"]),
-    "grok": ("Grok (xAI)", "Grok (xAI)", ["grok.com", "x.ai"]),
-    "zed": ("Zed (AI)", "Zed (ИИ)", ["zed.dev"]),
+    "gemini": {"en": "Gemini, AI Studio (Google)", "ru": "Gemini, AI Studio (Google)",
+               "domains": ["gemini.google.com", "aistudio.google.com", "alkalimakersuite-pa.clients6.google.com",
+                           "generativelanguage.googleapis.com"],
+               "bundles": [], "probe": "https://gemini.google.com/"},
+    "perplexity": {"en": "Perplexity", "ru": "Perplexity", "domains": ["perplexity.ai", "pplx.ai"],
+                   "bundles": ["ai.perplexity.mac"], "probe": "https://www.perplexity.ai/"},
+    "grok": {"en": "Grok (xAI)", "ru": "Grok (xAI)", "domains": ["grok.com", "x.ai"],
+             "bundles": [], "probe": "https://grok.com/"},
+    "zed": {"en": "Zed (AI)", "ru": "Zed (ИИ)", "domains": ["zed.dev"],
+            "bundles": ["dev.zed.Zed"], "probe": "https://zed.dev/"},
+    # JetBrains IDEs and JetBrains AI (geosite jetbrains + jetbrains-ai)
+    "jetbrains": {"en": "JetBrains IDEs and AI", "ru": "JetBrains IDE и ИИ",
+                  "domains": ["jetbrains.com", "jetbrains.ai", "jetbrains.cloud", "jetbrains.dev", "jetbrains.net",
+                              "jetbrains.space", "jb.gg", "intellij.net", "grazie.ai", "grazie.aws.intellij.net",
+                              "myjetbrains.com", "kotlinlang.org"],
+                  "bundles": ["com.jetbrains.", "com.google.android.studio"],
+                  "probe": "https://account.jetbrains.com/"},
+    "elevenlabs": {"en": "ElevenLabs", "ru": "ElevenLabs",
+                   "domains": ["elevenlabs.io", "elevenlabs.com", "elevenlabsusercontent.com"],
+                   "bundles": [], "probe": "https://api.elevenlabs.io/v1/models"},
+    # TrainingPeaks Virtual (ex indieVelo): launcher and game; sign-in goes through TrainingPeaks
+    "tpv": {"en": "TrainingPeaks Virtual", "ru": "TrainingPeaks Virtual",
+            "domains": ["indievelo.com", "indievelo.net", "trainingpeaks.com"],
+            "bundles": ["com.indieVelo.launcher", "com.indievelo.client"], "probe": "https://api.indievelo.com/"},
+    "docker": {"en": "Docker (Docker Hub)", "ru": "Docker (Docker Hub)",
+               "domains": ["docker.com", "docker.io", "dockerstatic.com",
+                           "docker-images-prod.6aa30f8b08e16409b46e0173d6de2f56.r2.cloudflarestorage.com"],
+               "bundles": ["com.docker.docker"], "probe": "https://registry-1.docker.io/v2/"},
+    "discord": {"en": "Discord", "ru": "Discord",
+                "domains": ["discord.com", "discord.gg", "discord.media", "discord.co", "discord.dev", "discord.new",
+                            "discord.gift", "discord.gifts", "discord.store", "discord.tools", "dis.gd",
+                            "discordapp.com", "discordapp.net", "discordcdn.com", "discordstatus.com",
+                            "discordsays.com", "discord-activities.com", "discordactivities.com",
+                            "discord-attachments-uploads-prd.storage.googleapis.com"],
+                "bundles": ["com.hnc.Discord"], "probe": "https://discord.com/api/v9/gateway"},
+    "spotify": {"en": "Spotify", "ru": "Spotify",
+                "domains": ["spotify.com", "scdn.co", "spotifycdn.com", "spotifycdn.net", "pscdn.co", "spoti.fi",
+                            "spotify.link", "audio-ak-spotify-com.akamaized.net",
+                            "audio4-ak-spotify-com.akamaized.net", "heads-ak-spotify-com.akamaized.net",
+                            "heads4-ak-spotify-com.akamaized.net", "spotify.map.fastly.net",
+                            "spotify.map.fastlylb.net"],
+                "bundles": ["com.spotify.client"], "probe": "https://open.spotify.com/"},
+    "notion": {"en": "Notion", "ru": "Notion",
+               "domains": ["notion.so", "notion.com", "notion.site", "notion-static.com", "notionusercontent.com"],
+               "bundles": ["notion.id"], "probe": "https://www.notion.so/api/v3/getPublicPageData"},
+    "figma": {"en": "Figma", "ru": "Figma", "domains": ["figma.com"],
+              "bundles": ["com.figma.Desktop"], "probe": "https://www.figma.com/"},
+    "slack": {"en": "Slack", "ru": "Slack",
+              "domains": ["slack.com", "slack-edge.com", "slack-files.com", "slack-imgs.com", "slack-msgs.com",
+                          "slack-redir.net", "slackb.com"],
+              "bundles": ["com.tinyspeck.slackmacgap"], "probe": "https://slack.com/api/api.test"},
+    "zoom": {"en": "Zoom", "ru": "Zoom", "domains": ["zoom.us", "zoom.com"],
+             "bundles": ["us.zoom.xos"], "probe": "https://zoom.us/"},
 }
 # The user's own sites: one domain per line in sites.txt (menu: "Add your own site..."), subdomains included.
 SITE_RE = re.compile(r"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$")
@@ -244,7 +308,7 @@ def own_sites():
 
 def tunnel_domains():
     out = []
-    for d in CLAUDE + [d for a in chosen_apps() for d in APPS[a][2]] + own_sites():
+    for d in CLAUDE + [d for a in chosen_apps() for d in APPS[a]["domains"]] + own_sites():
         if d not in out:
             out.append(d)
     return out
@@ -328,6 +392,221 @@ def build(srv):
     return cfg, label
 
 
+def installed_apps():
+    """{app id: path of the installed .app} for catalog entries found in the usual application folders."""
+    import plistlib
+    found = {}
+    roots = [pathlib.Path("/Applications"), pathlib.Path("/Applications/Utilities"),
+             pathlib.Path.home() / "Applications", pathlib.Path.home() / "Applications/JetBrains Toolbox"]
+    for root in roots:
+        try:
+            apps = sorted(p for p in root.iterdir() if p.suffix == ".app")
+        except OSError:
+            continue
+        for p in apps:
+            try:
+                bid = plistlib.loads((p / "Contents/Info.plist").read_bytes()).get("CFBundleIdentifier", "")
+            except Exception:
+                continue
+            for k, x in APPS.items():
+                if k not in found and any(bid == b or (b.endswith(".") and bid.startswith(b)) for b in x["bundles"]):
+                    found[k] = str(p)
+    return found
+
+
+# --- probe: does a service work without the tunnel? -------------------------------------------------
+# Direct = over the physical interface (IP_BOUND_IF), name resolved by asking 8.8.8.8 over that interface,
+# so neither the VPN app's TUN nor its fake-ip DNS is involved. Tunnel = Xray's SOCKS inbound (2083), which
+# sends everything through the server. Only the HTTP status is kept: no bodies, no headers.
+IP_BOUND_IF = 25  # <netinet/in.h> on macOS
+
+
+def bound_socket(iface, kind):
+    import socket
+    s = socket.socket(socket.AF_INET, kind)
+    s.setsockopt(socket.IPPROTO_IP, IP_BOUND_IF, socket.if_nametoindex(iface))
+    return s
+
+
+def resolve_direct(host, iface, timeout=4):
+    """IPv4 addresses of host from 8.8.8.8 / 1.1.1.1, asked over iface. Raises OSError if none."""
+    import random, socket, struct
+    qid = random.randrange(65536)
+    q = struct.pack(">HHHHHH", qid, 0x0100, 1, 0, 0, 0)
+    q += b"".join(bytes([len(p)]) + p.encode("idna") for p in host.split(".")) + b"\0" + struct.pack(">HH", 1, 1)
+
+    def skip_name(b, i):
+        while True:
+            n = b[i]
+            if n == 0:
+                return i + 1
+            if n & 0xC0 == 0xC0:
+                return i + 2
+            i += n + 1
+
+    for server in ("8.8.8.8", "1.1.1.1"):
+        s = bound_socket(iface, socket.SOCK_DGRAM)
+        s.settimeout(timeout)
+        try:
+            s.sendto(q, (server, 53))
+            b = s.recv(2048)
+        except OSError:
+            continue
+        finally:
+            s.close()
+        rid, flags, qd, an = struct.unpack(">HHHH", b[:8])
+        if rid != qid or flags & 0x000F:
+            continue
+        i = 12
+        for _ in range(qd):
+            i = skip_name(b, i) + 4
+        ips = []
+        for _ in range(an):
+            i = skip_name(b, i)
+            typ, cls, _ttl, ln = struct.unpack(">HHIH", b[i:i + 10])
+            i += 10
+            if typ == 1 and cls == 1 and ln == 4:
+                ips.append(socket.inet_ntoa(b[i:i + 4]))
+            i += ln
+        if ips:
+            return ips
+    raise OSError("dns")
+
+
+def socks_connect(host, port, timeout):
+    import socket, struct
+    s = socket.create_connection(("127.0.0.1", 2083), timeout=timeout)
+    s.sendall(b"\x05\x01\x00")
+    if s.recv(2) != b"\x05\x00":
+        raise OSError("socks")
+    h = host.encode("idna")
+    s.sendall(b"\x05\x01\x00\x03" + bytes([len(h)]) + h + struct.pack(">H", port))
+    head = s.recv(4)
+    if len(head) < 4 or head[1] != 0:
+        raise OSError("socks")
+    rest = {1: 6, 4: 18}.get(head[3])
+    if rest is None:
+        rest = s.recv(1)[0] + 2
+    while rest > 0:
+        chunk = s.recv(rest)
+        if not chunk:
+            raise OSError("socks")
+        rest -= len(chunk)
+    return s
+
+
+def fetch_status(url, via, iface, timeout=8):
+    """HTTP status of a GET to url (redirects not followed), or a short failure word."""
+    import http.client, socket, ssl
+    u = urllib.parse.urlsplit(url)
+    host, path = u.hostname, (u.path or "/") + ("?" + u.query if u.query else "")
+
+    class Conn(http.client.HTTPSConnection):
+        def connect(self):
+            if via == "tunnel":
+                raw = socks_connect(host, 443, timeout)
+            else:
+                raw = bound_socket(iface, socket.SOCK_STREAM)
+                raw.settimeout(timeout)
+                raw.connect((resolve_direct(host, iface)[0], 443))
+            self.sock = ssl.create_default_context().wrap_socket(raw, server_hostname=host)
+
+    c = Conn(host, 443, timeout=timeout)
+    try:
+        c.request("GET", path, headers={"User-Agent": "Mozilla/5.0 (Macintosh) claude-tunnel-check",
+                                        "Accept": "*/*", "Connection": "close"})
+        return c.getresponse().status
+    except ssl.SSLError:
+        return "tls"
+    except socket.timeout:
+        return "timeout"
+    except OSError as e:
+        return "dns" if str(e) == "dns" else "socks" if str(e) == "socks" else "error"
+    finally:
+        c.close()
+
+
+def verdict(direct, tunnel, direct_path_ok=True):
+    """blocked = needs the tunnel, ok = works without it, unknown = cannot tell.
+    Only "blocked" leads to a hint and a notification, so it is given only on clear evidence."""
+    if isinstance(tunnel, str):
+        return "unknown"  # the tunnel is down too
+    if isinstance(direct, str):
+        # a failure on the direct side means a block only if the direct path itself works (control check)
+        return "blocked" if direct_path_ok else "unknown"
+    if direct == tunnel:
+        return "unknown" if direct in (403, 451) else "ok"  # the same refusal on both sides proves nothing
+    if direct in (403, 451):
+        return "blocked"  # a country block: OpenAI 403 vs 401, Grok 403 vs 200
+    if 300 <= direct < 400 and 200 <= tunnel < 300:
+        return "blocked"  # redirected away directly, served through the tunnel: Spotify 302 vs 200
+    return "unknown"
+
+
+# Answers 200 over any working connection; if it fails directly, direct failures say nothing about blocks.
+CONTROL_URL = "https://www.apple.com/library/test/success.html"
+
+
+def probe_iface():
+    f = DIR / "run.iface"
+    i = f.read_text().strip() if f.exists() else ""
+    return i if re.fullmatch(r"[a-z]+[0-9]+", i or "") else "en0"
+
+
+def probe(ids):
+    """Check each app's probe URL directly and through the tunnel; merge into probe.json and return the results."""
+    import concurrent.futures, socket, time
+    iface = probe_iface()
+    try:
+        socket.if_nametoindex(iface)
+    except OSError:
+        iface = None
+    jobs = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
+        control = ex.submit(fetch_status, CONTROL_URL, "direct", iface) if iface else None
+        for k in ids:
+            u = APPS[k]["probe"]
+            jobs[k] = (ex.submit(fetch_status, u, "direct", iface) if iface else None,
+                       ex.submit(fetch_status, u, "tunnel", iface))
+        direct_path_ok = bool(control) and isinstance(control.result(), int)
+        res = {}
+        for k, (d, t) in jobs.items():
+            dv = d.result() if d else "iface"
+            tv = t.result()
+            if d and isinstance(dv, str) and not isinstance(tv, str):
+                dv = fetch_status(APPS[k]["probe"], "direct", iface)  # one retry before calling it a block
+            res[k] = {"verdict": verdict(dv, tv, direct_path_ok) if d else "unknown", "direct": dv, "tunnel": tv,
+                      "time": int(time.time())}
+    f = DIR / "probe.json"
+    try:
+        old = json.loads(f.read_text()) if f.exists() else {}
+    except ValueError:
+        old = {}
+    old = {k: v for k, v in old.items() if k in APPS}
+    old.update(res)
+    write_atomic(f, json.dumps(old, indent=1))
+    return res
+
+
+def tunnel_enabled():
+    """True unless the proxy agent is disabled (enable.sh / disable.sh), as the menu decides it."""
+    import os, subprocess
+    try:
+        out = subprocess.run(["/bin/launchctl", "print-disabled", f"gui/{os.getuid()}"],
+                             capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        return True
+    return '"local.claude-tunnel.proxy" => disabled' not in out
+
+
+def probe_results():
+    f = DIR / "probe.json"
+    try:
+        return json.loads(f.read_text()) if f.exists() else {}
+    except ValueError:
+        return {}
+
+
 def main():
     a = sys.argv[1:]
     if a[:1] == ["--check-sub"]:
@@ -344,8 +623,24 @@ def main():
         return
     if a[:1] == ["--apps"]:
         on = chosen_apps()
-        for k, (en, ru, doms) in APPS.items():
-            print(f"{k}\t{int(k in on)}\t{en}\t{ru}\t{doms[0]}")
+        for k, x in APPS.items():
+            print(f"{k}\t{int(k in on)}\t{x['en']}\t{x['ru']}\t{x['domains'][0]}")
+        return
+    if a[:1] == ["--catalog"]:  # everything the "What goes through the tunnel" window shows, as JSON
+        on, inst, pr = chosen_apps(), installed_apps(), probe_results()
+        print(json.dumps({"apps": [{"id": k, "en": x["en"], "ru": x["ru"], "domains": x["domains"],
+                                    "on": k in on, "path": inst.get(k, ""), "web": not x["bundles"],
+                                    "check": pr.get(k)} for k, x in APPS.items()],
+                          "sites": own_sites(), "tunnel": tunnel_enabled()}, ensure_ascii=False))
+        return
+    if a[:1] == ["--probe"]:
+        # default: installed and chosen apps; --probe all: the whole catalog; --probe ID...: those
+        inst, on = installed_apps(), chosen_apps()
+        ids = list(APPS) if a[1:] == ["all"] else [k for k in a[1:] if k in APPS] if a[1:] else \
+            [k for k in APPS if k in inst or k in on]
+        for k, r in probe(ids).items():
+            x = APPS[k]
+            print(f"{k}\t{r['verdict']}\t{int(k in inst)}\t{int(k in on)}\t{x['en']}\t{x['ru']}\t{r['direct']}\t{r['tunnel']}")
         return
     if a[:1] == ["--sites"]:
         print("\n".join(own_sites()))

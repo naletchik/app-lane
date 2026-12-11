@@ -16,10 +16,13 @@ jobs:
           mkdir -p /tmp/ct && export HOME=/tmp/ct && mkdir -p $HOME/.config/claude-tunnel
           cp tests/sample-subscription.json $HOME/.config/claude-tunnel/sub.cache
           python3 src/make-config.py --check-sub tests/sample-subscription.json
-          printf 'openai\ngoogle\nbb\n' > $HOME/.config/claude-tunnel/apps.txt
+          printf 'openai\ngoogle\nbb\ntpv\ndiscord\ndocker\n' > $HOME/.config/claude-tunnel/apps.txt
+          python3 src/make-config.py --catalog | python3 -c 'import json,sys; d=json.load(sys.stdin); assert [a["id"] for a in d["apps"] if a["on"]] == ["openai","google","bb","tpv","docker","discord"]'
           python3 src/make-config.py --out /tmp/c.json
           mkdir -p /tmp/pac && python3 src/make-config.py --pac /tmp/pac/proxy.pac && grep -q '"getbb.app"' /tmp/pac/proxy.pac
           sed 's/__IFACE__/en0/g' /tmp/c.json > /tmp/t.json && xray run -test -c /tmp/t.json
+      - name: Build Claude Tunnel.app (notifications and the apps window)
+        run: zsh src/notifier/build.sh /tmp/app && test -x "/tmp/app/Claude Tunnel.app/Contents/MacOS/claude-tunnel-notify"
       - name: Build config from a sample share-link subscription (base64 vless:// / trojan://) as an extra provider
         run: |
           export HOME=/tmp/ct && D=$HOME/.config/claude-tunnel
