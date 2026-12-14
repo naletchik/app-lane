@@ -68,7 +68,7 @@ fetch() {
       rm -f $SUBTMP
       # URL goes via stdin (-K -), so it never appears in `ps`
       # https only, redirects included: a plain-http link or redirect would let anyone on the network swap the servers
-      print -r -- "url = \"$URL\"" | curl -fsSLg --proto =https --proto-redir =https --max-filesize 5000000 \
+      print -r -- "url = \"$URL\"" | curl -fsSLg --proto "=https" --proto-redir "=https" --max-filesize 5000000 \
         --max-time 20 $px -A "$ua" -K - -o $SUBTMP 2>/dev/null || continue
       [[ -s $SUBTMP ]] || continue
       # accepted only if >=1 provider server survives parsing, filtering and xray parsing
