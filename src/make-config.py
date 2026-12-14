@@ -12,6 +12,10 @@
   make-config.py --listed DOMAIN    exit 0 if DOMAIN is in the tunnel list exactly
   make-config.py --covered DOMAIN   exit 0 if DOMAIN already goes through the tunnel
   make-config.py --norm-site TEXT   print TEXT as a clean domain (from a URL or host), exit 1 if it is not one
+  make-config.py --happ-subs [LOG]  list Happ's subscriptions from its log, newest first:
+                                    id, host, servers, last refresh (dd.mm), name, 1 if it is the main
+                                    subscription now (tab-separated; no links)
+  make-config.py --happ-url ID FILE [LOG]  write the link of Happ's subscription ID to FILE, exit 1 if none
 The physical interface is a placeholder (__IFACE__), filled in by run.sh at start. Secrets are never printed."""
 import base64, copy, json, pathlib, re, sys, urllib.parse, uuid
 
@@ -397,6 +401,65 @@ def build(srv):
     return cfg, label
 
 
+# Happ (the VPN app) logs every subscription refresh, link included, in subscription_log.txt:
+#   [14.12.2026 22:53:58] Subscription #-1799551133 starting update from: https://…
+#   [14.12.2026 22:53:58] [UPDATE][INFO] <name> fetching subscription from <host>
+#   [14.12.2026 22:53:58] Subscription #-1799551133 updated successfully: 3 servers imported/updated
+HAPP_LOG = pathlib.Path.home() / "Library/Application Support/Happ/logs/subscription_log.txt"
+HAPP_START = re.compile(r"^\[(\d\d)\.(\d\d)\.(\d{4}) [\d:]+\] Subscription #(-?\d+) starting update from: (\S+)\s*$")
+HAPP_NAME = re.compile(r"\[UPDATE\]\[INFO\]\s*(.*?)\s+fetching subscription from (\S+)\s*$")
+HAPP_DONE = re.compile(r"Subscription #(-?\d+) updated successfully: (\d+) servers")
+
+
+def happ_subs(log=HAPP_LOG):
+    """Happ's subscriptions from its log, most recently refreshed first: one dict per distinct https link
+    (id, url, host, name, servers, date). Links that are not plain https are skipped."""
+    try:
+        text = log.read_text(errors="replace")
+    except OSError:
+        return []
+    subs, last = {}, None   # Happ id -> its latest https link and what the log says about it
+    for line in text.splitlines():
+        m = HAPP_START.match(line)
+        if m:
+            day, month, year, sid, url = m.groups()
+            u = urllib.parse.urlsplit(url)
+            host = (u.hostname or "").lower()
+            last = None
+            if u.scheme != "https" or not re.fullmatch(r"[a-z0-9.-]+", host) or any(c in url for c in "\"\\'`"):
+                continue
+            old = subs.pop(sid, {})
+            subs[sid] = {"id": sid, "url": url, "host": host, "date": f"{day}.{month}", "day": year + month + day,
+                         "name": old.get("name", "") if old.get("url") == url else "",
+                         "servers": old.get("servers") if old.get("url") == url else None}
+            last = sid
+            continue
+        m = HAPP_NAME.search(line)
+        if m and last in subs and m.group(2).lower() == subs[last]["host"]:
+            # a name from the provider: shown in a dialog, so printable text only, no quotes or backslashes
+            name = "".join(c for c in m.group(1) if c.isprintable() and c not in "\"\\\t")
+            subs[last]["name"] = name.strip()[:40]
+            last = None
+            continue
+        m = HAPP_DONE.search(line)
+        if m and m.group(1) in subs:
+            subs[m.group(1)]["servers"] = int(m.group(2))
+    try:
+        cur = (DIR / "subscription.url").read_text().strip()
+    except OSError:
+        cur = ""
+    out, seen = [], set()
+    for s in reversed(subs.values()):   # the same link under two ids: keep the one refreshed last
+        if s["url"] not in seen:
+            seen.add(s["url"])
+            s["current"] = s["url"] == cur
+            out.append(s)
+    # Happ refreshes them all at once, so the order within a day means nothing: the latest day first
+    # (one removed from Happ sinks), then the one with more servers
+    out.sort(key=lambda s: (s["day"], s["servers"] or 0), reverse=True)
+    return out
+
+
 def installed_apps():
     """{app id: path of the installed .app} for catalog entries found in the usual application folders."""
     import plistlib
@@ -646,6 +709,19 @@ def main():
         for k, r in probe(ids).items():
             x = APPS[k]
             print(f"{k}\t{r['verdict']}\t{int(k in inst)}\t{int(k in on)}\t{x['en']}\t{x['ru']}\t{r['direct']}\t{r['tunnel']}")
+        return
+    if a[:1] == ["--happ-subs"]:  # never prints the links themselves
+        log = pathlib.Path(a[1]) if len(a) > 1 else HAPP_LOG
+        for s in happ_subs(log):
+            print(f"{s['id']}\t{s['host']}\t{'' if s['servers'] is None else s['servers']}\t{s['date']}\t{s['name']}"
+                  f"\t{int(s['current'])}")
+        return
+    if a[:1] == ["--happ-url"]:  # --happ-url ID FILE [LOG]: write that subscription's link to FILE (0600)
+        log = pathlib.Path(a[3]) if len(a) > 3 else HAPP_LOG
+        s = next((s for s in happ_subs(log) if len(a) > 2 and s["id"] == a[1]), None)
+        if not s:
+            sys.exit(1)
+        write_atomic(pathlib.Path(a[2]), s["url"] + "\n")
         return
     if a[:1] == ["--sites"]:
         print("\n".join(own_sites()))

@@ -47,6 +47,17 @@ case $1 in
             else note "$(t 'Claude: subscription update failed' 'Claude: подписку обновить не удалось')" "$(t 'Using the last working copy. If this lasts a day, use "New subscription link from the clipboard"' 'Работаем на последней рабочей копии. Если не проходит сутки — «Новая ссылка подписки из буфера»')"; fi ;;
   newsub)   if out=$($D/set-subscription.sh 2>&1); then note "$(t 'Claude: new subscription accepted' 'Claude: новая подписка принята')" "$(t 'Servers updated' 'Серверы обновлены')"
             else note "$(t 'Claude: subscription NOT accepted' 'Claude: подписка НЕ принята')" "$(t 'Copy the https://… link from your VPN provider and press again' 'Скопируйте ссылку https://… из личного кабинета провайдера и нажмите снова')"; fi ;;
+  happ)     # the subscription from Happ: import-happ.sh asks in a dialog, then checks the link before saving it
+            out=$($D/import-happ.sh 2>&1); rc=$?
+            if (( rc == 0 )); then
+              k=$(/usr/bin/python3 $D/make-config.py --subs 2>/dev/null | awk -F'\t' '$1 == 1 {print $2}')
+              note "$(t 'Claude: subscription from Happ accepted' 'Claude: подписка из Happ принята')" "$(print -r -- "$out" | head -1 | sed 's/^[^:]*: //')${k:+ — $k $(t 'servers work' 'серверов работают')}"
+              if ! launchctl print $U/local.claude-tunnel.proxy >/dev/null 2>&1; then
+                note "$(t 'Claude: the tunnel is off' 'Claude: туннель выключен')" "$(t 'Turn it on from the icon menu, then restart Claude Desktop' 'Включите его в меню значка, затем перезапустите Claude Desktop')"
+              fi
+            elif (( rc == 5 )); then :   # cancelled
+            elif (( rc == 4 )); then note "$(t 'Claude: nothing found in Happ' 'Claude: в Happ ничего не нашлось')" "$(print -r -- "$out" | tail -1)"
+            else note "$(t 'Claude: subscription NOT accepted' 'Claude: подписка НЕ принята')" "$(print -r -- "$out" | grep -vE '^(Checking|Проверяю)' | head -1)"; fi ;;
   addsub)   out=$($D/set-subscription.sh --add 2>&1); rc=$?
             if (( rc == 0 )); then note "$(t 'Claude: subscription added' 'Claude: подписка добавлена')" "$(print -r -- "$out" | grep -E 'P[0-9]+-' | head -1)"
             elif (( rc == 3 )); then note "$(t 'Claude: subscription not added' 'Claude: подписка не добавлена')" "$(t 'This link is already added' 'Эта ссылка уже добавлена')"
