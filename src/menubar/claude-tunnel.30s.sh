@@ -1,7 +1,8 @@
 #!/bin/zsh
 # <swiftbar.title>Claude tunnel</swiftbar.title>
 # <swiftbar.hideAbout>true</swiftbar.hideAbout><swiftbar.hideRunInTerminal>true</swiftbar.hideRunInTerminal>
-# <swiftbar.hideLastUpdated>false</swiftbar.hideLastUpdated><swiftbar.hideDisablePlugin>true</swiftbar.hideDisablePlugin>
+# <swiftbar.hideLastUpdated>true</swiftbar.hideLastUpdated><swiftbar.hideDisablePlugin>true</swiftbar.hideDisablePlugin>
+# <swiftbar.hideSwiftBar>true</swiftbar.hideSwiftBar>
 # Menu bar status for claude-tunnel (SwiftBar plugin, refreshes every 30 s).
 # Shows whether Claude goes through the tunnel and, when something is wrong, what happened and which button fixes it.
 D=$HOME/.config/claude-tunnel; A=$D/menubar-action.sh; U=gui/$(id -u)
@@ -16,7 +17,6 @@ loc=$(print -r -- "$trace" | sed -n 's/^loc=//p'); ip=$(print -r -- "$trace" | s
 pins=("${(@f)$(cat $D/pinned.txt 2>/dev/null)}"); primary=${pins[1]}; backup=${pins[2]}
 # server that served the latest Claude request (from Xray's access log)
 cur=$(grep -E '(claude\.ai|anthropic\.com):443 \[in -> s-' $D/logs/xray.log 2>/dev/null | tail -1 | sed -E 's/.*\[in -> s-(.*)\.\]$/\1/')
-happ_vpn=0; (( $(netstat -rn -f inet 2>/dev/null | grep -cE '^(128\.0/1|64/2|1) .*utun') > 0 )) && happ_vpn=1
 servers=($(grep -E 'applied: OK|no changes \(OK' $D/logs/update.log 2>/dev/null | tail -1 | sed -E 's/.*servers: //; s/\)$//; s/ \[[^]]*\]//g' | tr ',' ' '))
 OKRE='Subscription updated|Подписка обновлена'   # the Russian form is from logs written by older versions
 last_ok=$(grep -E "$OKRE" $D/logs/update.log 2>/dev/null | tail -1 | cut -c1-16)
@@ -135,7 +135,10 @@ else
   servers_menu
   [[ -n $primary ]] && { print -- "-----"; note "--$(t 'Backup' 'Запасной'): ${backup:-—}"; }
   # subscription; the submenu updates it
-  row "$(t 'Subscription' 'Подписка'): $(when "$last_ok")$((( sub_stale )) && print ' ⚠︎')" arrow.triangle.2.circlepath
+  # the row says what the subscription gives (servers); when it last updated is a detail for the submenu
+  if (( ${#servers} )); then row "$(t 'Subscription' 'Подписка'): ${#servers} $(t servers серверов)$((( sub_stale )) && print ' ⚠︎')" arrow.triangle.2.circlepath
+  else row "$(t 'Subscription' 'Подписка')$((( sub_stale )) && print ' ⚠︎')" arrow.triangle.2.circlepath; fi
+  note "--$(t 'Updated' 'Обновлена'): $(when "$last_ok") · $(t 'automatically every 6 hours' 'сама, раз в 6 часов')"
   act "--$(t 'Update now' 'Обновить сейчас')" arrow.clockwise "" update
   act "--$(t 'New link from the clipboard' 'Новая ссылка из буфера')" doc.on.clipboard "" newsub
   # several providers: the main subscription plus extra ones (sub-N.url), whose servers are named "PN-…"
@@ -151,17 +154,14 @@ else
     fi
   done
   act "--$(t "Add another provider's subscription (link from the clipboard)" 'Добавить подписку другого провайдера (ссылка из буфера)')" plus "" addsub
-  # the VPN app does not matter for Claude: one short line
-  (( happ_vpn )) && row "$(t 'VPN app: on, does not affect Claude' 'VPN-клиент: включён, на Claude не влияет')" lock.shield \
-                 || row "$(t 'VPN app: off, does not affect Claude' 'VPN-клиент: выключен, на Claude не влияет')" lock.shield
   # leak guard: the firewall keeps Claude from reaching Anthropic past the tunnel
   case $($D/leakguard-setup.sh status 2>/dev/null) in
     on)      row "$(t 'Leak guard: on' 'Защита от утечек: включена')" checkmark.shield
              act "--$(t 'Remove the leak guard…' 'Удалить защиту от утечек…')" xmark "" leakguard-off ;;
     waiting) row "$(t 'Leak guard: not active yet ⚠︎' 'Защита от утечек: пока не действует ⚠︎')" exclamationmark.shield
              act "--$(t 'Reinstall it (asks for the Mac password)' 'Переустановить (спросит пароль от Мака)')" arrow.clockwise "" leakguard-on ;;
-    *)       act "$(t 'Leak guard: off — turn on…' 'Защита от утечек: выключена — включить…')" shield "" leakguard-on
-             note "$(t 'Claude will reach Anthropic only through the tunnel' 'Claude будет ходить к Anthropic только через туннель')" ;;
+    *)       act "$(t 'Leak guard: off — turn on…' 'Защита от утечек: выключена — включить…')" shield \
+                 "tooltip=\"$(t 'Claude will reach Anthropic only through the tunnel, never past it' 'Claude будет ходить к Anthropic только через туннель, в обход — никогда')\"" leakguard-on ;;
   esac
 fi
 # other apps whose service also goes through the tunnel (apps.txt); Claude is always on.
