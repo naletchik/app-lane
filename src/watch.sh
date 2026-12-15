@@ -1,8 +1,9 @@
 #!/bin/zsh
 # Started by launchd (watch agent) while the tunnel is on. Brings the tunnel back by itself:
 #   - the network card changed (Wi-Fi <-> cable, another adapter)          -> restart Xray at once;
-#   - the Mac woke from sleep, or the network came back after a drop        -> restart Xray once the network is up
-#     (its old connections to the server are dead and could hang requests);
+#   - the Mac woke from sleep, or the network came back after a drop        -> once the internet works, check the
+#     tunnel and restart Xray only if it does not answer (a closed Mac wakes every ~15 min by itself, and a restart
+#     each time would cut working connections and move Claude to the backup server for a moment);
 #   - Claude does not answer through the tunnel while the internet works    -> restart Xray, with growing pauses.
 # Xray itself waits for a network at login (run.sh exits and launchd retries), so a cold start needs nothing here.
 # All code is inside main(): zsh has parsed it before it runs, so install.sh may replace this file mid-loop.
@@ -20,7 +21,7 @@ main() {
   log() { print -r -- "$(strftime '%F %T' $EPOCHSECONDS) $*" >> $LOG; }
   phys_iface() { netstat -rn -f inet 2>/dev/null | awk '$1=="default" && $NF !~ /^utun/ {print $NF; exit}'; }
   # any HTTP answer from claude.ai through Xray counts (same check as the menu bar icon)
-  tunnel_ok() { curl -s --max-time 8 -o /dev/null -x http://127.0.0.1:2080 https://claude.ai/cdn-cgi/trace; }
+  tunnel_ok() { curl -s --max-time ${1:-8} -o /dev/null -x http://127.0.0.1:2080 https://claude.ai/cdn-cgi/trace; }
   # plain internet, past our proxy: tells "the tunnel is broken" from "there is no internet at all".
   # Several hosts, so one blocked site does not switch off the repair.
   net_ok() {
@@ -63,9 +64,14 @@ main() {
         # skip if Xray already started after the drop (it found the network by itself)
         if (( started >= pending )); then
           log "network is back ($if_now)"; pending=0
-        elif restart "network is back ($if_now)"; then
-          pending=0
-        fi
+        elif [[ -n $if_xray && $if_xray != $if_now ]]; then
+          restart "network is back on another card: $if_xray -> $if_now" && pending=0
+        elif tunnel_ok 5; then
+          log "network is back ($if_now), the tunnel works"; pending=0
+          next_check=$(( EPOCHSECONDS + 20 ))   # look again soon: some old connections may still be dead
+        elif net_ok; then
+          restart "network is back ($if_now), the tunnel does not answer" && pending=0
+        fi   # otherwise the internet is not up yet: try again on the next step
         fails=0; backoff=60
       elif [[ -n $if_xray && $if_xray != $if_now ]]; then
         restart "network card changed: $if_xray -> $if_now"

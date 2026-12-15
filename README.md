@@ -93,11 +93,11 @@ Everything lives in the **menu bar icon**:
 | Icon | Means | What to do |
 |---|---|---|
 | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/menubar/dark/green.png"><img src="assets/menubar/green.png" width="18" alt="green"></picture> plain, with a dot | Everything works. Inside the menu: the country and IP Claude sees, and the current server | Nothing |
-| <img src="assets/menubar/yellow.png" width="18" alt="yellow"> amber | Works, with a warning: the main server is down and Claude uses the backup, or the subscription has not updated for a day | Open the menu, it shows the button to press |
-| <img src="assets/menubar/red.png" width="18" alt="red"> red | No connection | Press the buttons at the top of the menu, in order |
+| <img src="assets/menubar/yellow.png" width="18" alt="yellow"> amber | Works, with a warning: the main server is down and Claude uses the backup, or the subscription has not updated for a day; or an answer was late and the connection is being checked again | Open the menu: it says what happened. "Checking the connection" goes away by itself |
+| <img src="assets/menubar/red.png" width="18" alt="red"> red | No connection, or no internet on the Mac | Press the buttons at the top of the menu, in order. No internet: nothing to press, the tunnel reconnects by itself |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/menubar/dark/off.png"><img src="assets/menubar/off.png" width="18" alt="off"></picture> pale, no dot | The tunnel is off, Claude goes through your VPN app as before | "Turn the tunnel on" if you want it |
 
-When something goes wrong, the top of the menu says **what happened** and **which buttons to press, in order**. You also get a notification from **Claude Tunnel** (with its own icon) when the icon turns yellow or red; the first time, macOS asks to allow it.
+When something goes wrong, the top of the menu says **what happened** and **which buttons to press, in order**. You also get a notification from **Claude Tunnel** (with its own icon) if the trouble lasts about a minute, so a short hiccup does not bother you; the first time, macOS asks to allow it.
 
 The menu has three groups. **Status**: where Claude sees you, the server (click to pick another main one), the subscription (click to update it, paste a new link, take it from Happ or add a second provider), the VPN app, the leak guard, and the apps that go through the tunnel. **Tunnel**: restart, turn off. **Help**: restart Claude Desktop, what to do if it does not work, open logs.
 
