@@ -40,12 +40,13 @@ LaunchDaemon (root, optional): `/Library/LaunchDaemons/local.claude-tunnel.leakg
 | `get.sh` | One-command installer: Homebrew if missing, downloads the `main` tarball, runs `install.sh` with the keyboard as stdin |
 | `install.sh` | Installs dependencies and files into `~/.config/claude-tunnel`, sets up SwiftBar, walks through subscription → turn on → restart Claude |
 | `src/i18n.sh` | `t "English" "Русский"`: interface language from `~/.config/claude-tunnel/lang` or the first macOS language |
-| `src/make-config.py` | Builds the Xray config from all subscriptions (`--check-sub FILE`, `--out FILE`; `--subs` lists the slots with their server counts), drops unsupported regions, honours `pinned.txt`. Also the PAC (`--pac FILE`), the app and site lists for the menu (`--apps`, `--sites`), `--norm-site` / `--covered` for "Add your own site" (strict domain check, so nothing else gets into the PAC), `--catalog` (JSON for the window: on/off, installed path, last check, own sites) and `--probe` (see below). The `APPS` table is the one place with each app's name, domains, bundle ids and probe URL |
+| `src/make-config.py` | Builds the Xray config from all subscriptions (`--check-sub FILE`, `--out FILE`; `--subs` lists the slots with their server counts), drops unsupported regions, honours `pinned.txt`. Also the PAC (`--pac FILE`), the app and site lists for the menu (`--apps`, `--sites`), `--norm-site` / `--covered` for "Add your own site" (strict domain check, so nothing else gets into the PAC), `--catalog` (JSON for the window: on/off, installed path, last check, own sites) and `--probe` (see below). The `APPS` table is the one place with each app's name, domains, bundle ids and probe URL. `--happ-subs` / `--happ-url ID FILE` parse Happ's subscription log (see below) |
 | `src/check-apps.sh` | Runs `make-config.py --probe` for the installed and chosen apps, logs one summary line to `update.log`, and notifies once per app (`probe-notified.txt`) when an installed app that is off works only through the tunnel. `--quiet`: no notification (the window's "Check now"). Runs only on the user's request (the window's "Check now"): the direct side comes from the real IP, visible to the ISP and the services, so it is never scheduled. The probe sends a plain Safari User-Agent |
 | `src/update.sh` | Refreshes every subscription slot on its own and the config (`--rebuild`: config and PAC only, after an app toggle; `--candidate FILE --slot N`: a new link for slot N): validation before replacing, last working copy, rollback on a failed start, lock against parallel runs. Log is English |
 | `src/run.sh` | Entry point of the `proxy` agent; writes the interface it used to `run.iface` (its mtime = Xray start time) |
 | `src/watch.sh` | Entry point of the `watch` agent. Every 5 s: physical interface differs from `run.iface` → restart Xray; the Mac woke (loop step took > 35 s) or the network came back after a drop → restart Xray once a default route exists, unless Xray already started after the drop (stale server connections could hang requests); every 60 s `claude.ai/cdn-cgi/trace` through Xray, two failures while `captive.apple.com` answers directly → restart, with backoff 60 s → 10 min. At most one restart per 15 s. Log `logs/watch.log` (trimmed to 200 lines). All code is in `main()` so `install.sh` can overwrite the file while it runs |
-| `src/set-subscription.sh` | New subscription link from the clipboard; saved only after a successful check. `--add`: an extra provider in the lowest free slot N ≥ 2, refused if the same link is already there |
+| `src/set-subscription.sh` | New subscription link from the clipboard (`--file F`: from a file instead, used by `import-happ.sh`); saved only after a successful check. `--add`: an extra provider in the lowest free slot N ≥ 2, refused if the same link is already there; replacing the main one is refused if that link is already an extra slot |
+| `src/import-happ.sh` | "Take the subscription from Happ": reads the links from Happ's own log (see below), asks which one (macOS dialog; `--terminal` for `install.sh`; `--check` only tests that there is one), writes the chosen link to a 0600 temp file and hands it to `set-subscription.sh --file`. Exit 0 accepted, 1 refused by the check, 4 nothing in Happ, 5 cancelled |
 | `src/remove-subscription.sh` | Lists the slots; `N` removes extra slot N (both files), drops its `PN-` lines from `pinned.txt` and rebuilds |
 | `src/enable.sh`, `src/disable.sh` | On and off: agents, system PAC, env; saves and restores the previous settings; the state survives a reboot |
 | `src/pin.sh` | Pins the main and backup server |
@@ -61,6 +62,27 @@ LaunchDaemon (root, optional): `/Library/LaunchDaemons/local.claude-tunnel.leakg
 | `launchd/*.plist.in` | Agent templates (`install.sh` fills in `__DIR__`) |
 
 State and secrets (not in the repo): `~/.config/claude-tunnel/{subscription.url, sub.cache, sub-N.url, sub-N.cache, config.json, pinned.txt, apps.txt, sites.txt, probe.json, probe-notified.txt, .window.pid, lang, run.iface, *-backup.tsv, logs/}`, mode 0600.
+
+## Taking the subscription from Happ
+
+Happ (macOS, `com.happ.www`, not sandboxed) logs every subscription refresh to
+`~/Library/Application Support/Happ/logs/subscription_log.txt` (about 1 MB, trimmed from the front by Happ):
+
+```
+[14.12.2026 22:53:58] Subscription #-1799551133 starting update from: https://…
+[14.12.2026 22:53:58] [UPDATE][INFO] <provider's name> fetching subscription from <host>
+[14.12.2026 22:53:58] Subscription #-1799551133 updated successfully: 3 servers imported/updated
+```
+
+`make-config.py --happ-subs` keeps the latest link per Happ id, drops anything that is not plain `https://` with a clean
+host (and links with quotes or backslashes), merges the same link under two ids, and sorts by the day of the last
+refresh, then by server count (Happ refreshes all subscriptions in the same second, so log order means nothing). It
+prints id, host, servers, date, name and "is the main subscription now", never the link; the provider's name is cut
+to printable text without quotes. `--happ-url ID FILE` writes only the chosen link, to a 0600 file. The dialog gets
+its labels as `osascript` arguments, not inside the script text. The link then takes the normal path
+(`update.sh --candidate`: fetch, `--check-sub`, `xray run -test`, rollback). If Happ changes its log format, the
+parser finds nothing and the user gets "nothing found in Happ" with the clipboard fallback. Other clients (Hiddify,
+v2rayN, Streisand) are not covered yet.
 
 ## Acceptance criteria and test results
 
