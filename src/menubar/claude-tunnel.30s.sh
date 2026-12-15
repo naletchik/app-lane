@@ -143,7 +143,7 @@ else
   [[ -n $primary ]] && { print -- "-----"; note "--$(t 'Backup' 'Запасной'): ${backup:-—}"; }
   # subscription; the submenu updates it
   # the row says what the subscription gives (servers); when it last updated is a detail for the submenu
-  if (( ${#servers} )); then row "$(t 'Subscription' 'Подписка'): ${#servers} $(t servers серверов)$((( sub_stale )) && print ' ⚠︎')" arrow.triangle.2.circlepath
+  if (( ${#servers} )); then row "$(t 'Subscription' 'Подписка'): $(nservers ${#servers})$((( sub_stale )) && print ' ⚠︎')" arrow.triangle.2.circlepath
   else row "$(t 'Subscription' 'Подписка')$((( sub_stale )) && print ' ⚠︎')" arrow.triangle.2.circlepath; fi
   note "--$(t 'Updated' 'Обновлена'): $(when "$last_ok") · $(t 'automatically every 6 hours' 'сама, раз в 6 часов')"
   act "--$(t 'Update now' 'Обновить сейчас')" arrow.clockwise "" update
@@ -153,11 +153,11 @@ else
   print -- "-----"
   /usr/bin/python3 $D/make-config.py --subs 2>/dev/null | while IFS=$'\t' read -r n k; do
     if (( n == 1 )); then
-      note "--$(t Main Основная): $k $(t servers серверов)"
+      note "--$(t Main Основная): $(nservers $k)"
     else
       wsub=$(grep -F "Extra subscription $n updated" $D/logs/update.log 2>/dev/null | tail -1 | cut -c1-16)
       old=1; [[ -n $wsub ]] && (( $(date +%s) - $(date -j -f '%Y-%m-%d %H:%M' "$wsub" +%s 2>/dev/null || print 0) < 86400 )) && old=0
-      print -r -- "--$(t Subscription Подписка) $n (P$n-…): $k $(t servers серверов) · $(when "$wsub")$( (( old )) && print ' ⚠︎') | sfimage=link $TXT"
+      print -r -- "--$(t Subscription Подписка) $n (P$n-…): $(nservers $k) · $(when "$wsub")$( (( old )) && print ' ⚠︎') | sfimage=link $TXT"
       act "----$(t 'Remove this subscription' 'Убрать эту подписку')" xmark "" delsub $n
     fi
   done

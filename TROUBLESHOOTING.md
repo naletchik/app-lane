@@ -24,7 +24,7 @@ macOS shows a notification from **Claude Tunnel** when the icon turns red or amb
 | Amber icon, "working through the backup" | You can leave it, Claude works. To get your stable IP back, hover **Server** (the row with the server name) and pick a live main server |
 | Amber icon, "the subscription has not updated" | **Subscription → Update now**. If that fails, your provider may have changed the link: copy the new `https://…` link from the provider's website or bot and press **Subscription → New link from the clipboard** |
 | Your provider subscription expired or was renewed | Copy the current `https://…` link and press **Subscription → New link from the clipboard**. With Happ: refresh the subscription in Happ, then **Subscription → Take the subscription from Happ…** |
-| "Nothing found in Happ" | Open Happ and refresh the subscription there (or turn the VPN on once), then try again. Or copy the link and use **New link from the clipboard** |
+| "Nothing found in Happ" | The notification says why. Usually it is enough to open Happ, refresh the subscription there (or turn the VPN on once) and try again. If not, copy the link and press **Subscription → New link from the clipboard** (with the tunnel off and no subscription yet: **Subscription link from the clipboard**) |
 | Everything is broken, I want it back the way it was | **Turn the tunnel off**, then **Restart Claude Desktop**. Your macOS proxy settings return to what they were |
 | Turned the tunnel on or off | **Restart Claude Desktop**: the window and the Code tab read proxy settings only at startup |
 | Changed networks (Wi-Fi ↔ cable, another hotspot) and Claude dropped | Wait a few seconds: the tunnel reconnects by itself. Still broken after a minute: **Restart the tunnel** |

@@ -13,11 +13,12 @@
   make-config.py --covered DOMAIN   exit 0 if DOMAIN already goes through the tunnel
   make-config.py --norm-site TEXT   print TEXT as a clean domain (from a URL or host), exit 1 if it is not one
   make-config.py --happ-subs [LOG]  list Happ's subscriptions from its log, newest first:
-                                    id, host, servers, last refresh (dd.mm), name, 1 if it is the main
+                                    id, host, servers, last refresh (dd.mm hh:mm), name, 1 if it is the main
                                     subscription now (tab-separated; no links)
+  make-config.py --happ-why [LOG]   why that list is empty: none, links (no plain https link) or format
   make-config.py --happ-url ID FILE [LOG]  write the link of Happ's subscription ID to FILE, exit 1 if none
 The physical interface is a placeholder (__IFACE__), filled in by run.sh at start. Secrets are never printed."""
-import base64, copy, json, pathlib, re, sys, urllib.parse, uuid
+import base64, copy, datetime, json, pathlib, re, sys, urllib.parse, uuid
 
 DIR = pathlib.Path.home() / ".config/claude-tunnel"
 CLAUDE = ["claude.ai", "claude.com", "anthropic.com", "claudeusercontent.com", "claude.site"]
@@ -406,14 +407,26 @@ def build(srv):
 #   [14.12.2026 22:53:58] [UPDATE][INFO] <name> fetching subscription from <host>
 #   [14.12.2026 22:53:58] Subscription #-1799551133 updated successfully: 3 servers imported/updated
 HAPP_LOG = pathlib.Path.home() / "Library/Application Support/Happ/logs/subscription_log.txt"
-HAPP_START = re.compile(r"^\[(\d\d)\.(\d\d)\.(\d{4}) [\d:]+\] Subscription #(-?\d+) starting update from: (\S+)\s*$")
+HAPP_START = re.compile(r"^\[(\d\d)\.(\d\d)\.(\d{4}) (\d\d:\d\d):\d\d\] Subscription #(-?\d+) starting update from: (\S+)\s*$")
 HAPP_NAME = re.compile(r"\[UPDATE\]\[INFO\]\s*(.*?)\s+fetching subscription from (\S+)\s*$")
 HAPP_DONE = re.compile(r"Subscription #(-?\d+) updated successfully: (\d+) servers")
 
 
+def happ_why_none(log=HAPP_LOG):
+    """Why happ_subs() is empty: "none" (nothing logged yet), "links" (only links we do not take: http://,
+    encrypted…) or "format" (the log mentions subscriptions in a way we cannot read, e.g. a newer Happ)."""
+    try:
+        text = log.read_text(errors="replace")
+    except OSError:
+        return "none"
+    if any(HAPP_START.match(line) for line in text.splitlines()):
+        return "links"
+    return "format" if re.search(r"https?://|happ://|Subscription #", text) else "none"
+
+
 def happ_subs(log=HAPP_LOG):
     """Happ's subscriptions from its log, most recently refreshed first: one dict per distinct https link
-    (id, url, host, name, servers, date). Links that are not plain https are skipped."""
+    (id, url, host, name, servers, date). One whose latest link is not plain https is skipped."""
     try:
         text = log.read_text(errors="replace")
     except OSError:
@@ -422,14 +435,19 @@ def happ_subs(log=HAPP_LOG):
     for line in text.splitlines():
         m = HAPP_START.match(line)
         if m:
-            day, month, year, sid, url = m.groups()
+            day, month, year, hm, sid, url = m.groups()
             u = urllib.parse.urlsplit(url)
             host = (u.hostname or "").lower()
             last = None
+            try:
+                at = datetime.datetime.strptime(f"{year}{month}{day} {hm}", "%Y%m%d %H:%M")
+            except ValueError:
+                continue
+            old = subs.pop(sid, {})   # also when the new link is refused: the previous one is out of date
             if u.scheme != "https" or not re.fullmatch(r"[a-z0-9.-]+", host) or any(c in url for c in "\"\\'`"):
                 continue
-            old = subs.pop(sid, {})
-            subs[sid] = {"id": sid, "url": url, "host": host, "date": f"{day}.{month}", "day": year + month + day,
+            subs[sid] = {"id": sid, "url": url, "host": host, "date": f"{day}.{month} {hm}",
+                         "at": at,
                          "name": old.get("name", "") if old.get("url") == url else "",
                          "servers": old.get("servers") if old.get("url") == url else None}
             last = sid
@@ -454,9 +472,11 @@ def happ_subs(log=HAPP_LOG):
             seen.add(s["url"])
             s["current"] = s["url"] == cur
             out.append(s)
-    # Happ refreshes them all at once, so the order within a day means nothing: the latest day first
-    # (one removed from Happ sinks), then the one with more servers
-    out.sort(key=lambda s: (s["day"], s["servers"] or 0), reverse=True)
+    # Happ refreshes them all at once, so the order within one round means nothing: those of the latest round
+    # first, the one with more servers on top; then the rest (perhaps removed from Happ), newest first
+    if out:
+        edge = max(s["at"] for s in out) - datetime.timedelta(minutes=5)
+        out.sort(key=lambda s: (s["at"] >= edge, s["servers"] or 0 if s["at"] >= edge else 0, s["at"]), reverse=True)
     return out
 
 
@@ -715,6 +735,9 @@ def main():
         for s in happ_subs(log):
             print(f"{s['id']}\t{s['host']}\t{'' if s['servers'] is None else s['servers']}\t{s['date']}\t{s['name']}"
                   f"\t{int(s['current'])}")
+        return
+    if a[:1] == ["--happ-why"]:
+        print(happ_why_none(pathlib.Path(a[1]) if len(a) > 1 else HAPP_LOG))
         return
     if a[:1] == ["--happ-url"]:  # --happ-url ID FILE [LOG]: write that subscription's link to FILE (0600)
         log = pathlib.Path(a[3]) if len(a) > 3 else HAPP_LOG

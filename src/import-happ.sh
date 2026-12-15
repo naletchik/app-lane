@@ -16,22 +16,30 @@ mode=dialog; [[ $1 == --terminal ]] && mode=terminal
 subs=(${(f)"$($PY $D/make-config.py --happ-subs "$LOG" 2>/dev/null)"})
 [[ $1 == --check ]] && { (( $#subs )); exit; }
 if (( ! $#subs )); then
-  if [[ -r $LOG ]]; then
-    t "Happ has no subscription link in its log yet. Open Happ and refresh the subscription there, then try again. Or copy the link and use \"New link from the clipboard\"." \
-      "В журнале Happ пока нет ссылки подписки. Откройте Happ и обновите подписку там, затем попробуйте снова. Или скопируйте ссылку и нажмите «Новая ссылка из буфера»."
-  else
-    t "Happ was not found on this Mac (or it has not refreshed a subscription yet). Copy the link and use \"New link from the clipboard\"." \
-      "Happ на этом Маке не найден (или ещё ни разу не обновлял подписку). Скопируйте ссылку и нажмите «Новая ссылка из буфера»."
-  fi
+  # the clipboard item has different names with and without a subscription, so no name here
+  if [[ ! -r $LOG ]]; then
+    t "Happ was not found on this Mac (or it has not refreshed a subscription yet). Copy the link and add it from the clipboard in the icon menu." \
+      "Happ на этом Маке не найден (или ещё ни разу не обновлял подписку). Скопируйте ссылку и добавьте её из буфера в меню значка."
+  else case $($PY $D/make-config.py --happ-why "$LOG" 2>/dev/null) in
+    links)
+      t "The link in Happ does not fit: only plain https:// links work. Ask your provider for one, copy it and add it from the clipboard in the icon menu." \
+        "Ссылка в Happ не подходит: нужна обычная https://. Возьмите её у провайдера, скопируйте и добавьте из буфера в меню значка." ;;
+    format)
+      t "Could not read Happ's log: this version of Happ may write it differently. Copy the link and add it from the clipboard in the icon menu." \
+        "Не удалось прочитать журнал Happ: возможно, в этой версии он устроен иначе. Скопируйте ссылку и добавьте её из буфера в меню значка." ;;
+    *)
+      t "Happ has no subscription link in its log yet. Refresh the subscription in Happ and try again. Or copy the link and add it from the clipboard in the icon menu." \
+        "В журнале Happ пока нет ссылки подписки. Обновите подписку в Happ и попробуйте снова. Или скопируйте ссылку и добавьте её из буфера в меню значка." ;;
+  esac; fi
   exit 4
 fi
 
-# one line per subscription: "ЛИМОН · sub.example.com · 9 servers · 14.12 [· used now]"
+# one line per subscription: "ЛИМОН · sub.example.com · 9 servers · 14.12 22:53 [· used now]"
 labels=()
 for s in $subs; do
   f=("${(@ps:\t:)s}")
   l="${f[5]:+${f[5]} · }${f[2]}"
-  [[ -n ${f[3]} ]] && l+=" · ${f[3]} $(t servers серверов)"
+  [[ -n ${f[3]} ]] && l+=" · $(nservers ${f[3]})"
   l+=" · ${f[4]}"; (( ${f[6]:-0} )) && l+=" · $(t 'used now' 'используется сейчас')"
   labels+=("$l")
 done

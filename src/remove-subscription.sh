@@ -7,7 +7,7 @@ D=~/.config/claude-tunnel; umask 077
 source $D/i18n.sh
 if [[ -z $1 ]]; then
   /usr/bin/python3 $D/make-config.py --subs | while IFS=$'\t' read -r n k; do
-    (( n == 1 )) && print "1: $(t main основная) ($k $(t servers серверов))" || print "$n: P$n-… ($k $(t servers серверов))"
+    (( n == 1 )) && print "1: $(t main основная) ($(nservers $k))" || print "$n: P$n-… ($(nservers $k))"
   done
   exit 0
 fi
