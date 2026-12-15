@@ -49,16 +49,16 @@ case $1 in
             if (( rc == 0 )); then note "$(t 'Claude: new subscription accepted' 'Claude: новая подписка принята')" "$(t 'Servers updated' 'Серверы обновлены')"
             elif (( rc == 3 )); then note "$(t 'Claude: subscription not changed' 'Claude: подписка не изменена')" "$(print -r -- "$out" | tail -1)"   # already an extra one
             else note "$(t 'Claude: subscription NOT accepted' 'Claude: подписка НЕ принята')" "$(t 'Copy the https://… link from your VPN provider and press again' 'Скопируйте ссылку https://… из личного кабинета провайдера и нажмите снова')"; fi ;;
-  happ)     # the subscription from Happ: import-happ.sh asks in a dialog, then checks the link before saving it
-            out=$($D/import-happ.sh 2>&1); rc=$?
+  vpnsub)   # the subscription from Happ / Hiddify / v2rayN: import-vpn.sh asks in a dialog, then checks the link before saving it
+            out=$($D/import-vpn.sh 2>&1); rc=$?
             if (( rc == 0 )); then
               k=$(/usr/bin/python3 $D/make-config.py --subs 2>/dev/null | awk -F'\t' '$1 == 1 {print $2}')
-              note "$(t 'Claude: subscription from Happ accepted' 'Claude: подписка из Happ принята')" "$(print -r -- "$out" | head -1 | sed 's/^[^:]*: //')${k:+ — $(t 'working servers' 'рабочих серверов'): $k}"
+              note "$(t 'Claude: subscription accepted' 'Claude: подписка принята')" "$(print -r -- "$out" | head -1 | sed 's/^[^:]*: //')${k:+ — $(t 'working servers' 'рабочих серверов'): $k}"
               if ! launchctl print $U/local.claude-tunnel.proxy >/dev/null 2>&1; then
                 note "$(t 'Claude: the tunnel is off' 'Claude: туннель выключен')" "$(t 'Turn it on from the icon menu, then restart Claude Desktop' 'Включите его в меню значка, затем перезапустите Claude Desktop')"
               fi
             elif (( rc == 5 )); then :   # cancelled
-            elif (( rc == 4 )); then note "$(t 'Claude: nothing found in Happ' 'Claude: в Happ ничего не нашлось')" "$(print -r -- "$out" | tail -1)"
+            elif (( rc == 4 )); then note "$(t 'Claude: no subscription found' 'Claude: подписка не нашлась')" "$(print -r -- "$out" | tail -1)"
             else note "$(t 'Claude: subscription NOT accepted' 'Claude: подписка НЕ принята')" "$(print -r -- "$out" | grep -vE '^(Checking|Проверяю)' | head -1)"; fi ;;
   addsub)   out=$($D/set-subscription.sh --add 2>&1); rc=$?
             if (( rc == 0 )); then note "$(t 'Claude: subscription added' 'Claude: подписка добавлена')" "$(print -r -- "$out" | grep -E 'P[0-9]+-' | head -1)"

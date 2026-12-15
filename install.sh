@@ -22,6 +22,7 @@ mkdir -p $D/logs $D/pac $D/menubar $LA
 chmod 700 $D $D/logs
 for f in xray.log watch.log update.log; do touch $D/logs/$f; chmod 600 $D/logs/$f; done
 cp $REPO/src/*.sh $REPO/src/make-config.py $REPO/uninstall.sh $D/
+rm -f $D/import-happ.sh   # became import-vpn.sh
 cp $REPO/TROUBLESHOOTING.md $D/TROUBLESHOOTING.md; cp $REPO/docs/ru/TROUBLESHOOTING.md $D/TROUBLESHOOTING.ru.md
 cp $REPO/src/menubar/*.sh $D/menubar/
 mkdir -p $D/leakguard; cp $REPO/src/leakguard/* $D/leakguard/   # templates for leakguard-setup.sh
@@ -62,10 +63,10 @@ open -ga SwiftBar
 
 [[ $1 == --no-setup || ! -t 0 ]] && { say "$(t "Done. Next: $D/set-subscription.sh, then $D/enable.sh" "Готово. Дальше: $D/set-subscription.sh, затем $D/enable.sh")"; exit 0; }
 
-# Happ already has the subscription: offer to take it from there (asks first; the clipboard is the fallback)
-if [[ ! -s $D/subscription.url ]] && $D/import-happ.sh --check; then
-  say "$(t 'Your VPN subscription: taking it from Happ' 'Подписка VPN: берём из Happ')"
-  rc=0; $D/import-happ.sh --terminal || rc=$?   # set -e: a refusal must not stop the installer
+# A VPN app on this Mac (Happ, Hiddify, v2rayN) already has the subscription: offer to take it from there (asks first; the clipboard is the fallback)
+if [[ ! -s $D/subscription.url ]] && $D/import-vpn.sh --check; then
+  say "$(t 'Your VPN subscription: taking it from your VPN app' 'Подписка VPN: берём из вашего VPN-клиента')"
+  rc=0; $D/import-vpn.sh --terminal || rc=$?   # set -e: a refusal must not stop the installer
   (( rc == 1 )) && t "   That did not work. Let's use the link from the clipboard instead." "   Не получилось. Тогда возьмём ссылку из буфера обмена."
 fi
 if [[ ! -s $D/subscription.url ]]; then

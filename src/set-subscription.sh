@@ -3,7 +3,7 @@
 #   set-subscription.sh             replace the main subscription
 #   set-subscription.sh --add       add the link as an extra subscription (another provider): its servers are
 #                                   added to the list as "P2-<name>", "P3-<name>"…; the main one stays as is
-#   set-subscription.sh --file F    take the link from file F instead of the clipboard (import-happ.sh)
+#   set-subscription.sh --file F    take the link from file F instead of the clipboard (import-vpn.sh)
 D=~/.config/claude-tunnel; umask 077
 source $D/i18n.sh
 add=0; src=""

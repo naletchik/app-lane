@@ -12,13 +12,14 @@
   make-config.py --listed DOMAIN    exit 0 if DOMAIN is in the tunnel list exactly
   make-config.py --covered DOMAIN   exit 0 if DOMAIN already goes through the tunnel
   make-config.py --norm-site TEXT   print TEXT as a clean domain (from a URL or host), exit 1 if it is not one
-  make-config.py --happ-subs [LOG]  list Happ's subscriptions from its log, newest first:
-                                    id, host, servers, last refresh (dd.mm hh:mm), name, 1 if it is the main
-                                    subscription now (tab-separated; no links)
-  make-config.py --happ-why [LOG]   why that list is empty: none, links (no plain https link) or format
-  make-config.py --happ-url ID FILE [LOG]  write the link of Happ's subscription ID to FILE, exit 1 if none
+  make-config.py --vpn-apps         VPN apps on this Mac we can take a subscription from (Happ, Hiddify, v2rayN)
+  make-config.py --vpn-subs         list their subscriptions, newest first: id, host, servers, last refresh
+                                    (dd.mm hh:mm), name, 1 if it is the main subscription now, app
+                                    (tab-separated; no links)
+  make-config.py --vpn-why          why that list is empty: none, links (no plain https link) or format
+  make-config.py --vpn-url ID FILE  write the link of subscription ID from that list to FILE, exit 1 if none
 The physical interface is a placeholder (__IFACE__), filled in by run.sh at start. Secrets are never printed."""
-import base64, copy, datetime, json, pathlib, re, sys, urllib.parse, uuid
+import base64, copy, datetime, hashlib, json, pathlib, re, sys, urllib.parse, uuid
 
 DIR = pathlib.Path.home() / ".config/claude-tunnel"
 CLAUDE = ["claude.ai", "claude.com", "anthropic.com", "claudeusercontent.com", "claude.site"]
@@ -402,82 +403,167 @@ def build(srv):
     return cfg, label
 
 
-# Happ (the VPN app) logs every subscription refresh, link included, in subscription_log.txt:
+# Subscriptions of other VPN apps on this Mac, so the user does not have to copy the link by hand.
+# Happ logs every subscription refresh, link included, in subscription_log.txt:
 #   [14.12.2026 22:53:58] Subscription #-1799551133 starting update from: https://…
 #   [14.12.2026 22:53:58] [UPDATE][INFO] <name> fetching subscription from <host>
 #   [14.12.2026 22:53:58] Subscription #-1799551133 updated successfully: 3 servers imported/updated
-HAPP_LOG = pathlib.Path.home() / "Library/Application Support/Happ/logs/subscription_log.txt"
+# Hiddify (table profile_entries) and v2rayN (table SubItem) keep them in SQLite databases.
+LIB = pathlib.Path.home() / "Library"
+HAPP_LOG = LIB / "Application Support/Happ/logs/subscription_log.txt"
+HIDDIFY_DB = LIB / "db.sqlite"   # yes, right in ~/Library; the name is generic, so see vpn_apps()
+V2RAYN_DB = LIB / "Application Support/v2rayN/guiConfigs/guiNDB.db"
 HAPP_START = re.compile(r"^\[(\d\d)\.(\d\d)\.(\d{4}) (\d\d:\d\d):\d\d\] Subscription #(-?\d+) starting update from: (\S+)\s*$")
 HAPP_NAME = re.compile(r"\[UPDATE\]\[INFO\]\s*(.*?)\s+fetching subscription from (\S+)\s*$")
 HAPP_DONE = re.compile(r"Subscription #(-?\d+) updated successfully: (\d+) servers")
 
 
-def happ_why_none(log=HAPP_LOG):
-    """Why happ_subs() is empty: "none" (nothing logged yet), "links" (only links we do not take: http://,
-    encrypted…) or "format" (the log mentions subscriptions in a way we cannot read, e.g. a newer Happ)."""
-    try:
-        text = log.read_text(errors="replace")
-    except OSError:
-        return "none"
-    if any(HAPP_START.match(line) for line in text.splitlines()):
-        return "links"
-    return "format" if re.search(r"https?://|happ://|Subscription #", text) else "none"
+class UnknownFormat(Exception):
+    """The app's file is there, but not in the form we know (e.g. a newer version of the app)."""
 
 
-def happ_subs(log=HAPP_LOG):
-    """Happ's subscriptions from its log, most recently refreshed first: one dict per distinct https link
-    (id, url, host, name, servers, date). One whose latest link is not plain https is skipped."""
+def link_host(url):
+    """The host of a link we accept (plain https://, clean host, no quotes or spaces), else ""."""
     try:
-        text = log.read_text(errors="replace")
-    except OSError:
-        return []
-    subs, last = {}, None   # Happ id -> its latest https link and what the log says about it
+        u = urllib.parse.urlsplit(url)
+        host = (u.hostname or "").lower()
+    except ValueError:
+        return ""
+    ok = u.scheme == "https" and re.fullmatch(r"[a-z0-9.-]+", host) and not re.search(r"[\s\"\\'`]", url)
+    return host if ok else ""
+
+
+def happ_links():
+    """Happ: the latest link of each subscription in the log, as (url, name, servers, time)."""
+    text = HAPP_LOG.read_text(errors="replace")
+    subs, last = {}, None   # Happ id -> [url, name, servers, time]
     for line in text.splitlines():
         m = HAPP_START.match(line)
         if m:
             day, month, year, hm, sid, url = m.groups()
-            u = urllib.parse.urlsplit(url)
-            host = (u.hostname or "").lower()
             last = None
             try:
                 at = datetime.datetime.strptime(f"{year}{month}{day} {hm}", "%Y%m%d %H:%M")
             except ValueError:
                 continue
-            old = subs.pop(sid, {})   # also when the new link is refused: the previous one is out of date
-            if u.scheme != "https" or not re.fullmatch(r"[a-z0-9.-]+", host) or any(c in url for c in "\"\\'`"):
-                continue
-            subs[sid] = {"id": sid, "url": url, "host": host, "date": f"{day}.{month} {hm}",
-                         "at": at,
-                         "name": old.get("name", "") if old.get("url") == url else "",
-                         "servers": old.get("servers") if old.get("url") == url else None}
+            old = subs.get(sid, ["", "", None, None])
+            subs[sid] = [url, old[1], old[2], at] if old[0] == url else [url, "", None, at]
             last = sid
             continue
         m = HAPP_NAME.search(line)
-        if m and last in subs and m.group(2).lower() == subs[last]["host"]:
-            # a name from the provider: shown in a dialog, so printable text only, no quotes or backslashes
-            name = "".join(c for c in m.group(1) if c.isprintable() and c not in "\"\\\t")
-            subs[last]["name"] = name.strip()[:40]
-            last = None
+        if m and last and m.group(2).lower() == link_host(subs[last][0]):
+            subs[last][1], last = m.group(1), None
             continue
         m = HAPP_DONE.search(line)
         if m and m.group(1) in subs:
-            subs[m.group(1)]["servers"] = int(m.group(2))
+            subs[m.group(1)][2] = int(m.group(2))
+    if not subs and re.search(r"https?://|happ://|Subscription #", text):
+        raise UnknownFormat
+    return list(subs.values())
+
+
+def read_db(path, *queries):
+    """Rows (as dicts) of each query. Works on a private copy: the app may be running, and opening its own
+    database could leave files next to it. The copy holds links, so it is deleted right away."""
+    import shutil, sqlite3, tempfile
+    for attempt in (1, 2):   # the app may write during the copy: try once more
+        with tempfile.TemporaryDirectory() as tmp:   # 0700
+            try:
+                for ext in ("", "-wal", "-journal"):
+                    src = pathlib.Path(str(path) + ext)
+                    if src.exists():
+                        shutil.copyfile(src, f"{tmp}/copy.db{ext}")
+                db = sqlite3.connect(f"{tmp}/copy.db")
+                try:
+                    db.row_factory = sqlite3.Row
+                    db.text_factory = lambda b: b.decode(errors="replace")
+                    return [[dict(r) for r in db.execute(q)] for q in queries]
+                finally:
+                    db.close()
+            except (sqlite3.Error, OSError):   # OSError: the app closed and removed its -wal just now
+                if attempt == 2:
+                    raise UnknownFormat
+
+
+def app_time(v):
+    """A time from an app's database (unix seconds or ISO 8601 text) as local time, None if never or unknown."""
+    try:
+        if isinstance(v, int):
+            return datetime.datetime.fromtimestamp(v) if v > 0 else None
+        m = re.match(r"(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d)[\d:.]*\s*(Z|[+-]\d\d:?\d\d)?$", v or "")
+        at = datetime.datetime.strptime(f"{m.group(1)} {m.group(2)}", "%Y-%m-%d %H:%M")
+        if not m.group(3):
+            return at
+        zone = datetime.datetime.strptime(m.group(3).replace("Z", "+0000"), "%z").tzinfo
+        return at.replace(tzinfo=zone).astimezone().replace(tzinfo=None)
+    except (AttributeError, TypeError, ValueError, OverflowError, OSError):
+        return None
+
+
+def hiddify_links():
+    rows, = read_db(HIDDIFY_DB, "SELECT * FROM profile_entries")
+    if rows and "url" not in rows[0]:
+        raise UnknownFormat
+    return [(r["url"], r.get("name"), None, app_time(r.get("last_update"))) for r in rows if r["url"]]
+
+
+def v2rayn_links():
+    rows, counts = read_db(V2RAYN_DB, "SELECT * FROM SubItem",
+                           "SELECT Subid, count(*) AS n FROM ProfileItem GROUP BY Subid")
+    if rows and "Url" not in rows[0]:
+        raise UnknownFormat
+    n = {r["Subid"]: r["n"] for r in counts}
+    return [(r["Url"], r.get("Remarks"), n.get(r.get("Id")), app_time(r.get("UpdateTime"))) for r in rows if r["Url"]]
+
+
+def vpn_apps():
+    """{app name: its reader} for the VPN apps whose subscription file is on this Mac. Opens nothing: the menu
+    asks every 30 s."""
+    # ~/Library/db.sqlite could belong to anything: count it only next to other traces of Hiddify
+    hiddify = [LIB / "Application Support/apple.hiddify.com", LIB / "Application Support/app.hiddify.com",
+               pathlib.Path("/Applications/Hiddify.app"), pathlib.Path.home() / "Applications/Hiddify.app"]
+    return {name: read for name, read, there in (
+        ("Happ", happ_links, HAPP_LOG.is_file()),
+        ("Hiddify", hiddify_links, HIDDIFY_DB.is_file() and any(p.exists() for p in hiddify)),
+        ("v2rayN", v2rayn_links, V2RAYN_DB.is_file())) if there}
+
+
+def vpn_subs():
+    """(subscriptions, why): the VPN apps' subscriptions, one dict per distinct https link (id, url, app, host,
+    name, servers, at, current), most recently refreshed first. If there are none, why says the reason: "links"
+    (only links we do not take: http://, encrypted…), "format" (a file we cannot read) or "none"."""
+    best, why = {}, "none"
+    for app, read in vpn_apps().items():
+        try:
+            links = read()
+        except (UnknownFormat, OSError):
+            why = "format" if why == "none" else why
+            continue
+        for url, name, servers, at in links:
+            url = str(url).strip()
+            host = link_host(url)
+            if not host:
+                why = "links"
+                continue
+            # a name from the provider: shown in a dialog, so printable text only, no quotes or backslashes
+            name = "".join(c for c in str(name or "") if c.isprintable() and c not in "\"\\").strip()[:40]
+            s = {"id": hashlib.sha256(url.encode()).hexdigest()[:16], "url": url, "app": app, "host": host,
+                 "name": name, "servers": servers, "at": at or datetime.datetime(1970, 1, 1)}
+            if url not in best or s["at"] > best[url]["at"]:   # the same link twice: the one refreshed last
+                best[url] = s
     try:
         cur = (DIR / "subscription.url").read_text().strip()
     except OSError:
         cur = ""
-    out, seen = [], set()
-    for s in reversed(subs.values()):   # the same link under two ids: keep the one refreshed last
-        if s["url"] not in seen:
-            seen.add(s["url"])
-            s["current"] = s["url"] == cur
-            out.append(s)
-    # Happ refreshes them all at once, so the order within one round means nothing: those of the latest round
-    # first, the one with more servers on top; then the rest (perhaps removed from Happ), newest first
+    out = list(best.values())
+    # an app refreshes its subscriptions all at once, so the order within one round means nothing: those of the
+    # latest round first, the one with more servers on top; then the rest (perhaps no longer used), newest first
     if out:
         edge = max(s["at"] for s in out) - datetime.timedelta(minutes=5)
         out.sort(key=lambda s: (s["at"] >= edge, s["servers"] or 0 if s["at"] >= edge else 0, s["at"]), reverse=True)
-    return out
+    for s in out:
+        s["current"] = s["url"] == cur
+    return out, why
 
 
 def installed_apps():
@@ -730,18 +816,20 @@ def main():
             x = APPS[k]
             print(f"{k}\t{r['verdict']}\t{int(k in inst)}\t{int(k in on)}\t{x['en']}\t{x['ru']}\t{r['direct']}\t{r['tunnel']}")
         return
-    if a[:1] == ["--happ-subs"]:  # never prints the links themselves
-        log = pathlib.Path(a[1]) if len(a) > 1 else HAPP_LOG
-        for s in happ_subs(log):
-            print(f"{s['id']}\t{s['host']}\t{'' if s['servers'] is None else s['servers']}\t{s['date']}\t{s['name']}"
-                  f"\t{int(s['current'])}")
+    if a[:1] == ["--vpn-apps"]:
+        print("\n".join(vpn_apps()))
         return
-    if a[:1] == ["--happ-why"]:
-        print(happ_why_none(pathlib.Path(a[1]) if len(a) > 1 else HAPP_LOG))
+    if a[:1] == ["--vpn-subs"]:  # never prints the links themselves
+        for s in vpn_subs()[0]:
+            when = s["at"].strftime("%d.%m %H:%M") if s["at"].year > 1970 else ""
+            print(f"{s['id']}\t{s['host']}\t{'' if s['servers'] is None else s['servers']}\t{when}\t{s['name']}"
+                  f"\t{int(s['current'])}\t{s['app']}")
         return
-    if a[:1] == ["--happ-url"]:  # --happ-url ID FILE [LOG]: write that subscription's link to FILE (0600)
-        log = pathlib.Path(a[3]) if len(a) > 3 else HAPP_LOG
-        s = next((s for s in happ_subs(log) if len(a) > 2 and s["id"] == a[1]), None)
+    if a[:1] == ["--vpn-why"]:
+        print(vpn_subs()[1])
+        return
+    if a[:1] == ["--vpn-url"]:  # --vpn-url ID FILE: write that subscription's link to FILE (0600)
+        s = next((s for s in vpn_subs()[0] if len(a) > 2 and s["id"] == a[1]), None)
         if not s:
             sys.exit(1)
         write_atomic(pathlib.Path(a[2]), s["url"] + "\n")

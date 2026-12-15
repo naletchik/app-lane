@@ -52,11 +52,11 @@ claude-tunnel takes the servers from **your own VPN subscription** and keeps one
 ## Install in 3 minutes
 
 > [!IMPORTANT]
-> You need: a Mac, and **your VPN subscription link** (it starts with `https://…`). It is the link you once pasted into Happ, v2rayN or Hiddify. You can usually copy it again from your VPN provider's website or Telegram bot. **If you use Happ on this Mac, you do not need to copy anything:** the installer finds the subscription in Happ and asks whether to use it.
+> You need: a Mac, and **your VPN subscription link** (it starts with `https://…`). It is the link you once pasted into Happ, v2rayN or Hiddify. You can usually copy it again from your VPN provider's website or Telegram bot. **If Happ, Hiddify or v2rayN with your subscription is on this Mac, you do not need to copy anything:** the installer finds the subscription there and asks whether to use it.
 
 ### Never used the Terminal? Follow these steps
 
-1. **Copy your subscription link** (skip this step if you use Happ on this Mac). Open your VPN provider's website or bot, find "subscription link" (or "import link") and copy it. Keep it in the clipboard.
+1. **Copy your subscription link** (skip this step if Happ, Hiddify or v2rayN with your subscription is on this Mac). Open your VPN provider's website or bot, find "subscription link" (or "import link") and copy it. Keep it in the clipboard.
 2. **Open Terminal.** Press <kbd>⌘ Cmd</kbd> + <kbd>Space</kbd>, type `Terminal`, press <kbd>Enter</kbd>.
 3. **Paste this line and press Enter:**
 
@@ -66,8 +66,8 @@ claude-tunnel takes the servers from **your own VPN subscription** and keeps one
 
 4. **Answer the questions.** Press <kbd>Enter</kbd> each time; the default answer is the right one.
    - If you do not have Homebrew yet, it installs it first and asks for your **Mac login password**. Nothing shows up while you type; that is normal.
-   - With Happ: it shows the subscription it found in Happ (the provider's name, site and number of servers, never the link itself). Press <kbd>Enter</kbd> to use it; with several, type the number of the one you want.
-   - Without Happ (or if you said no): when asked for the subscription, just press <kbd>Enter</kbd>: the link is taken from your clipboard.
+   - With Happ, Hiddify or v2rayN: it shows the subscription it found there (the provider's name and site, never the link itself). Press <kbd>Enter</kbd> to use it; with several, type the number of the one you want.
+   - Without them (or if you said no): when asked for the subscription, just press <kbd>Enter</kbd>: the link is taken from your clipboard.
    - "Turn the tunnel on now?" → <kbd>Enter</kbd>.
    - "Restart Claude Desktop now?" → <kbd>Enter</kbd>.
    - "Leak guard… Turn it on?" → <kbd>Enter</kbd>, then type your Mac password in the macOS window.
@@ -99,7 +99,7 @@ Everything lives in the **menu bar icon**:
 
 When something goes wrong, the top of the menu says **what happened** and **which buttons to press, in order**. You also get a notification from **Claude Tunnel** (with its own icon) when the icon turns yellow or red; the first time, macOS asks to allow it.
 
-The menu has three groups. **Status**: where Claude sees you, the server (click to pick another main one), the subscription (click to update it, paste a new link, take it from Happ or add a second provider), the VPN app, the leak guard, and the apps that go through the tunnel. **Tunnel**: restart, turn off. **Help**: restart Claude Desktop, what to do if it does not work, open logs.
+The menu has three groups. **Status**: where Claude sees you, the server (click to pick another main one), the subscription (click to update it, paste a new link, take it from your VPN app or add a second provider), the leak guard, and the apps that go through the tunnel. **Tunnel**: restart, turn off. **Help**: restart Claude Desktop, what to do if it does not work, open logs.
 
 ### Other apps and your own sites
 
@@ -144,7 +144,7 @@ Something broken? See **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)**.
 ~/.config/claude-tunnel/pin.sh Germany-1 Finland-1    # pin a main and a backup server
 ~/.config/claude-tunnel/set-subscription.sh           # new subscription link from the clipboard
 ~/.config/claude-tunnel/set-subscription.sh --add     # add another provider's subscription from the clipboard
-~/.config/claude-tunnel/import-happ.sh --terminal     # take the subscription from Happ (asks which one)
+~/.config/claude-tunnel/import-vpn.sh --terminal      # take the subscription from Happ, Hiddify or v2rayN (asks which one)
 ~/.config/claude-tunnel/remove-subscription.sh        # list subscriptions; with a number (2, 3…) removes that one
 ~/.config/claude-tunnel/disable.sh                    # turn off and restore settings
 ~/.config/claude-tunnel/enable.sh                     # turn on
@@ -182,9 +182,9 @@ Providers that work with Happ, v2rayN or Hiddify: the subscription link may retu
 </details>
 
 <details>
-<summary><strong>How does "Take the subscription from Happ" work?</strong></summary>
+<summary><strong>How does "Take the subscription from the VPN app" work?</strong></summary>
 
-Happ writes the link of each subscription to its own log on your Mac every time it refreshes it (`~/Library/Application Support/Happ/logs/subscription_log.txt`). claude-tunnel reads the link from there, shows you only the provider's name, site and number of servers, and after you confirm, checks it like a pasted link: it is saved only if it gives working servers. Only `https://` links are taken. If Happ has not refreshed the subscription yet (for example, it was just installed), open Happ and refresh it, then try again. The item appears in the menu only when Happ's log is there.
+Happ, Hiddify and v2rayN keep the link of each subscription in their own files on your Mac. claude-tunnel reads the link from there (it changes nothing in those apps), shows you only the provider's name, site and, where known, the number of servers, and after you confirm, checks it like a pasted link: it is saved only if it gives working servers. Only `https://` links are taken. If nothing is found (for example, the app was just installed), refresh the subscription in the VPN app and try again. The item appears in the menu only when one of these apps has its file on this Mac; with a single app, it is named in the item (**Take the subscription from Happ…**). Hiddify installed from the App Store is not supported: macOS keeps its files closed to other programs.
 
 </details>
 

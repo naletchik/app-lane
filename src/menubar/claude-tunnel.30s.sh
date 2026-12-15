@@ -17,7 +17,8 @@ loc=$(print -r -- "$trace" | sed -n 's/^loc=//p'); ip=$(print -r -- "$trace" | s
 pins=("${(@f)$(cat $D/pinned.txt 2>/dev/null)}"); primary=${pins[1]}; backup=${pins[2]}
 # server that served the latest Claude request (from Xray's access log)
 cur=$(grep -E '(claude\.ai|anthropic\.com):443 \[in -> s-' $D/logs/xray.log 2>/dev/null | tail -1 | sed -E 's/.*\[in -> s-(.*)\.\]$/\1/')
-happ=0; [[ -r "$HOME/Library/Application Support/Happ/logs/subscription_log.txt" ]] && happ=1   # "Take the subscription from Happ"
+vpn=(${(f)"$(/usr/bin/python3 $D/make-config.py --vpn-apps 2>/dev/null)"})   # VPN apps to take a subscription from
+(( $#vpn == 1 )) && from=$vpn[1] || from=$(t 'the VPN app' 'VPN-клиента')
 servers=($(grep -E 'applied: OK|no changes \(OK' $D/logs/update.log 2>/dev/null | tail -1 | sed -E 's/.*servers: //; s/\)$//; s/ \[[^]]*\]//g' | tr ',' ' '))
 OKRE='Subscription updated|Подписка обновлена'   # the Russian form is from logs written by older versions
 last_ok=$(grep -E "$OKRE" $D/logs/update.log 2>/dev/null | tail -1 | cut -c1-16)
@@ -106,7 +107,7 @@ if [[ $state == off ]]; then
   print -- "---"
   if [[ ! -s $D/config.json ]]; then   # no subscription yet (installer skipped it): that comes first
     note "$(t 'First, add your VPN subscription' 'Сначала добавьте подписку VPN')"
-    (( happ )) && act "$(t 'Take the subscription from Happ…' 'Взять подписку из Happ…')" square.and.arrow.down "" happ
+    (( $#vpn )) && act "$(t "Take the subscription from $from…" "Взять подписку из $from…")" square.and.arrow.down "" vpnsub
     act "$(t 'Subscription link from the clipboard' 'Ссылка подписки из буфера')" doc.on.clipboard "" newsub
   fi
   act "$(t 'Turn the tunnel on' 'Включить туннель')" power "" on
@@ -122,7 +123,7 @@ else
       server)  row "$n. $(t 'Switch to another server' 'Переключиться на другой сервер')" arrow.left.arrow.right; servers_menu ;;
       update)  act "$n. $(t 'Update the subscription now' 'Обновить подписку сейчас')" arrow.triangle.2.circlepath "" update ;;
       newsub)  act "$n. $(t 'Paste a new subscription link' 'Вставить новую ссылку подписки')" doc.on.clipboard "" newsub
-               (( happ )) && act "   $(t 'or take it from Happ…' 'или взять из Happ…')" square.and.arrow.down "" happ ;;
+               (( $#vpn )) && act "   $(t "or take it from $from…" "или взять из $from…")" square.and.arrow.down "" vpnsub ;;
       off)     act "$n. $(t 'Still broken: turn the tunnel off' 'Не помогло — выключить туннель')" power "" off ;;
     esac; done
   fi
@@ -148,7 +149,7 @@ else
   note "--$(t 'Updated' 'Обновлена'): $(when "$last_ok") · $(t 'automatically every 6 hours' 'сама, раз в 6 часов')"
   act "--$(t 'Update now' 'Обновить сейчас')" arrow.clockwise "" update
   act "--$(t 'New link from the clipboard' 'Новая ссылка из буфера')" doc.on.clipboard "" newsub
-  (( happ )) && act "--$(t 'Take the subscription from Happ…' 'Взять подписку из Happ…')" square.and.arrow.down "" happ
+  (( $#vpn )) && act "--$(t "Take the subscription from $from…" "Взять подписку из $from…")" square.and.arrow.down "" vpnsub
   # several providers: the main subscription plus extra ones (sub-N.url), whose servers are named "PN-…"
   print -- "-----"
   /usr/bin/python3 $D/make-config.py --subs 2>/dev/null | while IFS=$'\t' read -r n k; do
