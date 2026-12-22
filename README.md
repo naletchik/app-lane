@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/hero.svg" alt="claude-tunnel: Claude Desktop that keeps working when your VPN turns off" width="100%" />
+  <img src="assets/hero.svg" alt="claude-tunnel: per-app routing for macOS" width="100%" />
 </p>
 
 <p align="center">
@@ -20,32 +20,27 @@
 
 # claude-tunnel
 
-**A separate, stable path to Claude on your Mac that does not care what your VPN app is doing.**
+**Per-app routing for your Mac: the apps and sites you choose use one steady route, everything else goes as usual.**
 
-Claude Desktop (chat and the Code tab) keeps working when your VPN is on, off or reconnecting: no "not available in your region" errors, no dropped replies, no forced re-logins. Everything else on your Mac works exactly as before.
+You decide what goes through your own server: Claude Desktop is set up out of the box, other apps and sites are added with a switch. The rest of your traffic is not touched. It is controlled from an icon in the menu bar.
 
 ```text
-Claude Desktop ──► claude-tunnel (on your Mac) ──► your VPN provider's server ──► Claude ✓
-Everything else ──► straight to the internet, as before
-Your VPN app (Happ, v2rayN, Hiddify…) ──► does its own thing, Claude no longer depends on it
+Chosen apps and sites ──► claude-tunnel (on your Mac) ──► a server from your subscription ──► the service
+Everything else ──► as usual
 ```
-
-> Set it up once. Turn your VPN on and off as much as you like.
 
 ## Why
 
-Usually all your traffic goes through the VPN app. The moment you turn the VPN off (say, to open your bank) or it switches servers, Claude cuts the reply mid-sentence, shows a region error or logs you out. "AUTO / best speed" profiles also hop between countries, and Claude sees you jumping around the world.
+System-wide network tools send all traffic one way. When only a few work apps need a fixed route, that is more than you want: every reconnect or server change interrupts long replies and open sessions.
 
-claude-tunnel takes the servers from **your own VPN subscription** and keeps one steady exit just for Claude.
+claude-tunnel runs next to your usual network setup, takes servers from **your own subscription** and keeps one permanent route for the chosen apps only.
 
 | What you get | How |
 |---|---|
-| ✅ Claude works with the VPN **on** | Claude has its own path, separate from the VPN app |
-| ✅ Claude works with the VPN **off** | Same path, the VPN app is not needed |
-| ✅ No drops while the VPN **switches** | Tested: 90/90 requests succeeded while toggling the VPN |
-| ✅ The **same country and IP** every time | You pick a main server and a backup one |
-| ✅ The rest of the internet is **untouched** | Only Claude's addresses go through the tunnel |
-| ✅ **No leaks** | If the tunnel is down, Claude gets an error, never your real IP |
+| ✅ **Only what you chose** | Routing goes by the service's addresses; the rest of the internet is untouched |
+| ✅ A **stable connection** | The route does not depend on other network apps on the Mac. Tested: 90/90 requests succeeded while a VPN app was being switched on and off |
+| ✅ A **permanent address** | You pick a main server and a backup one |
+| ✅ **Predictable when it fails** | If the route is down, the app gets a connection error instead of silently going another way |
 | ✅ A **menu bar icon** tells you what to do | The tunnel arch from the logo: plain like the other icons when all is well, colored when something needs attention (<picture><source media="(prefers-color-scheme: dark)" srcset="assets/menubar/dark/green.png"><img src="assets/menubar/green.png" width="18" alt="green"></picture> <img src="assets/menubar/yellow.png" width="18" alt="yellow"> <img src="assets/menubar/red.png" width="18" alt="red"> <picture><source media="(prefers-color-scheme: dark)" srcset="assets/menubar/dark/off.png"><img src="assets/menubar/off.png" width="18" alt="off"></picture>) and step-by-step buttons when something breaks |
 | ✅ **Telegram** can use it too | Optional, one link |
 
