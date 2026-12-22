@@ -98,7 +98,7 @@ case $1 in
   window)   # "What goes through the tunnel" (Claude Tunnel.app); it keeps one window and brings it forward
             "$D/Claude Tunnel.app/Contents/MacOS/claude-tunnel-notify" --apps &>/dev/null &! ;;
   help)     # the formatted page on GitHub; offline: the local copy in Quick Look
-            url=https://github.com/naletchik/claude-tunnel/blob/main/$([[ $CT_LANG == ru ]] && print docs/ru/)TROUBLESHOOTING.md
+            url=https://github.com/naletchik/app-lane/blob/main/$([[ $CT_LANG == ru ]] && print docs/ru/)TROUBLESHOOTING.md
             if /usr/bin/curl -sI --max-time 4 -o /dev/null https://github.com; then /usr/bin/open "$url"
             else /usr/bin/qlmanage -p $D/TROUBLESHOOTING$([[ $CT_LANG == ru ]] && print .ru).md &>/dev/null &!; fi ;;
   logs)     /usr/bin/open $D/logs ;;

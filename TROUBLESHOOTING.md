@@ -51,7 +51,7 @@ The same from the Terminal:
 Reinstalling is safe and keeps your settings:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/naletchik/claude-tunnel/main/get.sh | zsh
+curl -fsSL https://raw.githubusercontent.com/naletchik/app-lane/main/get.sh | zsh
 ```
 
 Logs are in `~/.config/claude-tunnel/logs/` (button **Open logs**):

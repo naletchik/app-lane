@@ -51,7 +51,7 @@
 Переустановка безопасна и сохраняет настройки:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/naletchik/claude-tunnel/main/get.sh | zsh
+curl -fsSL https://raw.githubusercontent.com/naletchik/app-lane/main/get.sh | zsh
 ```
 
 Логи лежат в `~/.config/claude-tunnel/logs/` (кнопка **Открыть логи**):

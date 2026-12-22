@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/hero.svg" alt="claude-tunnel: per-app routing for macOS" width="100%" />
+  <img src="assets/hero.svg" alt="app-lane: per-app routing for macOS" width="100%" />
 </p>
 
 <p align="center">
@@ -9,23 +9,23 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/naletchik/claude-tunnel/actions/workflows/check.yml"><img src="https://github.com/naletchik/claude-tunnel/actions/workflows/check.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/naletchik/app-lane/actions/workflows/check.yml"><img src="https://github.com/naletchik/app-lane/actions/workflows/check.yml/badge.svg" alt="CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license" /></a>
   <img src="https://img.shields.io/badge/platform-macOS-000000?logo=apple&logoColor=white" alt="macOS" />
   <img src="https://img.shields.io/badge/engine-Xray-E07856" alt="Xray" />
-  <a href="https://github.com/naletchik/claude-tunnel"><img src="https://img.shields.io/github/stars/naletchik/claude-tunnel?style=flat" alt="GitHub stars" /></a>
+  <a href="https://github.com/naletchik/app-lane"><img src="https://img.shields.io/github/stars/naletchik/app-lane?style=flat" alt="GitHub stars" /></a>
 </p>
 
 <p align="center"><a href="#install-in-3-minutes">Jump to install ↓</a></p>
 
-# claude-tunnel
+# app-lane
 
 **Per-app routing for your Mac: the apps and sites you choose use one steady route, everything else goes as usual.**
 
 You decide what goes through your own server: Claude Desktop is set up out of the box, other apps and sites are added with a switch. The rest of your traffic is not touched. It is controlled from an icon in the menu bar.
 
 ```text
-Chosen apps and sites ──► claude-tunnel (on your Mac) ──► a server from your subscription ──► the service
+Chosen apps and sites ──► app-lane (on your Mac) ──► a server from your subscription ──► the service
 Everything else ──► as usual
 ```
 
@@ -33,7 +33,7 @@ Everything else ──► as usual
 
 System-wide network tools send all traffic one way. When only a few work apps need a fixed route, that is more than you want: every reconnect or server change interrupts long replies and open sessions.
 
-claude-tunnel runs next to your usual network setup, takes servers from **your own subscription** and keeps one permanent route for the chosen apps only.
+app-lane runs next to your usual network setup, takes servers from **your own subscription** and keeps one permanent route for the chosen apps only.
 
 | What you get | How |
 |---|---|
@@ -56,7 +56,7 @@ claude-tunnel runs next to your usual network setup, takes servers from **your o
 3. **Paste this line and press Enter:**
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/naletchik/claude-tunnel/main/get.sh | zsh
+   curl -fsSL https://raw.githubusercontent.com/naletchik/app-lane/main/get.sh | zsh
    ```
 
 4. **Answer the questions.** Press <kbd>Enter</kbd> each time; the default answer is the right one.
@@ -74,12 +74,15 @@ claude-tunnel runs next to your usual network setup, takes servers from **your o
 ### Prefer git?
 
 ```bash
-git clone https://github.com/naletchik/claude-tunnel.git
-cd claude-tunnel
+git clone https://github.com/naletchik/app-lane.git
+cd app-lane
 ./install.sh
 ```
 
-Running the installer again updates claude-tunnel and keeps your subscription, chosen server and on/off state.
+Running the installer again updates app-lane and keeps your subscription, chosen server and on/off state.
+
+> [!NOTE]
+> The project used to be called claude-tunnel. The menu, notifications and the settings folder (`~/.config/claude-tunnel`) still use the old name; nothing needs to be reinstalled.
 
 ## Using it
 
@@ -165,7 +168,7 @@ Or by hand: Telegram → Settings → Data and Storage → Proxy → add SOCKS5 
 <details>
 <summary><strong>Do I still need my VPN app?</strong></summary>
 
-Yes, for everything except Claude. claude-tunnel only uses the servers from your subscription; it does not replace the app. Keep your subscription paid.
+Yes, for everything except Claude. app-lane only uses the servers from your subscription; it does not replace the app. Keep your subscription paid.
 
 </details>
 
@@ -179,7 +182,7 @@ Providers that work with Happ, v2rayN or Hiddify: the subscription link may retu
 <details>
 <summary><strong>How does "Take the subscription from the VPN app" work?</strong></summary>
 
-Happ, Hiddify and v2rayN keep the link of each subscription in their own files on your Mac. claude-tunnel reads the link from there (it changes nothing in those apps), shows you only the provider's name, site and, where known, the number of servers, and after you confirm, checks it like a pasted link: it is saved only if it gives working servers. Only `https://` links are taken. If nothing is found (for example, the app was just installed), refresh the subscription in the VPN app and try again. The item appears in the menu only when one of these apps has its file on this Mac; with a single app, it is named in the item (**Take the subscription from Happ…**). Hiddify installed from the App Store is not supported: macOS keeps its files closed to other programs.
+Happ, Hiddify and v2rayN keep the link of each subscription in their own files on your Mac. app-lane reads the link from there (it changes nothing in those apps), shows you only the provider's name, site and, where known, the number of servers, and after you confirm, checks it like a pasted link: it is saved only if it gives working servers. Only `https://` links are taken. If nothing is found (for example, the app was just installed), refresh the subscription in the VPN app and try again. The item appears in the menu only when one of these apps has its file on this Mac; with a single app, it is named in the item (**Take the subscription from Happ…**). Hiddify installed from the App Store is not supported: macOS keeps its files closed to other programs.
 
 </details>
 

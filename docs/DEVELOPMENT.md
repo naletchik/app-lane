@@ -37,7 +37,7 @@ LaunchDaemon (root, optional): `/Library/LaunchDaemons/local.claude-tunnel.leakg
 
 | File | Purpose |
 |---|---|
-| `get.sh` | One-command installer: Homebrew if missing, downloads the `main` tarball, runs `install.sh` with the keyboard as stdin |
+| `get.sh` | One-command installer: Homebrew if missing, downloads the `main` tarball (unpacked with `--strip-components 1`, so the repo name does not matter), runs `install.sh` with the keyboard as stdin |
 | `install.sh` | Installs dependencies and files into `~/.config/claude-tunnel`, sets up SwiftBar, walks through subscription → turn on → restart Claude |
 | `src/i18n.sh` | `t "English" "Русский"`: interface language from `~/.config/claude-tunnel/lang` or the first macOS language. `nservers N`: "3 servers" / "3 сервера" with the right word form |
 | `src/make-config.py` | Builds the Xray config from all subscriptions (`--check-sub FILE`, `--out FILE`; `--subs` lists the slots with their server counts), drops unsupported regions, honours `pinned.txt`. Also the PAC (`--pac FILE`), the app and site lists for the menu (`--apps`, `--sites`), `--norm-site` / `--covered` for "Add your own site" (strict domain check, so nothing else gets into the PAC), `--catalog` (JSON for the window: on/off, installed path, last check, own sites) and `--probe` (see below). The `APPS` table is the one place with each app's name, domains, bundle ids and probe URL. `--vpn-apps` / `--vpn-subs` / `--vpn-why` / `--vpn-url ID FILE` read the subscriptions of Happ, Hiddify and v2rayN (see below) |
