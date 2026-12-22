@@ -9,11 +9,11 @@ Start with the Claude Tunnel logo (a tunnel arch) in the menu bar, next to the c
 | Icon | Means | What to do |
 |---|---|---|
 | Plain (same color as the other icons), with a dot | Everything works, Claude goes through the tunnel (the exit country is shown in the menu) | Nothing |
-| Amber | Works with a warning: the main server is down and Claude uses the backup (your IP changed), or the subscription has not updated for a while | Open the menu, it shows the exact button |
-| Red | No connection, Claude is offline right now | Press the menu buttons from top to bottom |
+| Amber | Works with a warning: the main server is down and Claude uses the backup (your IP changed), or the subscription has not updated for a while. "Checking the connection": an answer was late | Open the menu, it shows the exact button. "Checking the connection" needs nothing, wait a minute |
+| Red | No connection, Claude is offline right now. "No internet": the Mac itself is offline | Press the menu buttons from top to bottom. "No internet": check Wi-Fi, the tunnel reconnects by itself |
 | Pale, no dot | The tunnel is off, Claude goes through your VPN app as before | "Turn the tunnel on" if you need it |
 
-macOS shows a notification from **Claude Tunnel** when the icon turns red or amber. No notifications? System Settings → Notifications → Claude Tunnel → Allow notifications.
+macOS shows a notification from **Claude Tunnel** when the trouble lasts about a minute; short hiccups and a Mac without internet do not trigger it. No notifications? System Settings → Notifications → Claude Tunnel → Allow notifications.
 
 ## Symptom → what to press
 
