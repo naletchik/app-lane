@@ -198,8 +198,8 @@ struct AppsView: View {
     var appsList: some View {
         List {
             Section(header: Text(L("On this Mac", "На этом Mac")),
-                    footer: Text(L("After a change, restart that app (Cmd+Q and open again)",
-                                   "После переключения перезапустите приложение (Cmd+Q и открыть снова)"))
+                    footer: Text(L("After a change, restart that app, or your browser for a website (Cmd+Q and open again)",
+                                   "После переключения перезапустите приложение, а для сайта — браузер (Cmd+Q и открыть снова)"))
                         .font(.caption).foregroundColor(.secondary)) {
                 HStack(spacing: 10) {
                     Image(nsImage: NSWorkspace.shared.icon(forFile: "/Applications/Claude.app"))
@@ -234,8 +234,8 @@ struct AppsView: View {
             if !model.siteError.isEmpty {
                 Text(model.siteError).font(.caption).foregroundColor(.red)
             }
-            Text(L("Subdomains are included. The site goes through the tunnel in every browser and app.",
-                   "Поддомены включаются тоже. Сайт пойдёт через туннель во всех браузерах и приложениях."))
+            Text(L("Subdomains are included. The site goes through the tunnel in every browser and app. After a change, restart your browser (Cmd+Q and open again).",
+                   "Поддомены включаются тоже. Сайт пойдёт через туннель во всех браузерах и приложениях. После изменения перезапустите браузер (Cmd+Q и открыть снова)."))
                 .font(.caption).foregroundColor(.secondary)
             if model.sites.isEmpty {
                 Spacer()

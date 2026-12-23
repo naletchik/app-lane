@@ -189,7 +189,7 @@ for s in ${(f)"$(/usr/bin/python3 $D/make-config.py --sites 2>/dev/null)"}; do
 done
 print -- "-----"
 act "--$(t 'Add your own site…' 'Добавить свой сайт…')" plus "" site-add
-note "--$(t 'After a change, restart that app' 'После переключения перезапустите это приложение')"
+note "--$(t 'After a change, restart that app or your browser (Cmd+Q)' 'После переключения перезапустите приложение или браузер (Cmd+Q)')"
 print -- "---"
 if [[ $state != off ]]; then
   act "$(t 'Restart the tunnel' 'Перезапустить туннель')" arrow.clockwise "" restart

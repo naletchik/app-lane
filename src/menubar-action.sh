@@ -27,7 +27,7 @@ switch() {
     note "$name" "$(t 'Another update is running, try again in a couple of minutes' 'Идёт другое обновление, попробуйте через пару минут')"
   elif (( c == want && p == want )); then
     note "$name — $( (( want )) && t 'through the tunnel' 'через туннель' || t 'not through the tunnel' 'не через туннель')" \
-         "$(t 'Quit the app or reload the page (Cmd+Q and open again)' 'Закройте приложение (Cmd+Q) и откройте снова, а сайт в браузере обновите')"
+         "$(t 'Quit the app (for a site, your browser) with Cmd+Q and open it again' 'Закройте приложение (для сайта — браузер) через Cmd+Q и откройте снова')"
   else  # put FILE back and make the PAC match it again (config.json may have been rolled back)
     print -r -- "$prev" > $f.tmp.$$; mv $f.tmp.$$ $f
     /usr/bin/python3 $D/make-config.py --pac $D/pac/proxy.pac >/dev/null 2>&1

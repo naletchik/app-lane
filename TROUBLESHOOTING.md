@@ -34,7 +34,7 @@ macOS shows a notification from **Claude Tunnel** when the icon turns red or amb
 | "Leak guard: not active yet" in the menu | Wait a minute; still there → press it to reinstall (asks for the Mac password) |
 | A subscription link is refused | It must start with `https://`; ask your provider for the https link |
 | My app is not in the list | The window's **Sites** tab (or **Add your own site…** in the menu), type its service address (for example `chat.mistral.ai`), restart the app |
-| Ticked an app, nothing changed | Quit that app completely (Cmd+Q) and open it again: apps read proxy settings at startup. Still broken: **Restart the tunnel** |
+| Turned on an app or added a site, nothing changed | Quit that app completely (Cmd+Q) and open it again; for a site, do the same with your browser, reloading the page may not be enough: a running program can keep using the old list. Still broken: **Restart the tunnel** |
 | Antigravity cannot sign in to Google with the tunnel on | Untick **Antigravity** in **Apps through the tunnel**, restart Antigravity, sign in, then tick it again |
 | No icon in the menu bar | Start SwiftBar (Applications → SwiftBar). With a crowded menu bar the icon may hide behind the notch: quit a few menu bar apps |
 
