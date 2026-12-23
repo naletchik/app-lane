@@ -29,11 +29,37 @@ if [[ -n $last_ok ]]; then
   [[ ! $last_sub =~ $OKRE ]] && (( age > 86400 )) && sub_stale=1
 fi
 
+# plain internet, past our proxy (same hosts as in watch.sh)
+net_ok() {
+  local u
+  for u in http://captive.apple.com/hotspot-detect.html http://connectivitycheck.gstatic.com/generate_204 https://ya.ru; do
+    /usr/bin/curl -s --noproxy '*' --max-time 3 -o /dev/null $u && return 0
+  done
+  return 1
+}
+# One slow answer is not an outage. streak KIND is true once the same trouble was seen in 3 checks in a row over
+# about a minute. A gap over 90 s (the Mac slept) starts the count again, so waking up gets the same grace period.
+streak() {
+  local now=$(date +%s) kind n first last
+  read -r kind n first last < $D/.menubar-streak 2>/dev/null
+  if [[ $kind != $1 || $n != <-> || $first != <-> || $last != <-> ]] || (( now - last > 90 )); then n=0; first=$now; fi
+  (( n++ )); print -r -- "$1 $n $first $now" > $D/.menubar-streak
+  (( n >= 3 && now - first >= 50 ))
+}
+
 # --- decide status ---------------------------------------------------------------------------------
 # problem → (what happened, what to press) shown at the top of the menu
-problem=""; fix=()
+# States: green, yellow, red, off; plus two that never notify: checking (an answer was missed, not an outage yet)
+# and offline (no internet at all). announce=0: show the state in the menu, but do not notify about it yet.
+problem=""; fix=(); announce=1; trouble=0
 if (( ! enabled )); then
   state=off
+elif [[ -z $loc ]] && ! net_ok; then
+  state=offline; announce=0
+  problem=$(t "This Mac has no internet. The tunnel will reconnect by itself." "На этом Маке нет интернета. Туннель переподключится сам.")
+elif [[ -z $loc ]] && { trouble=1; ! streak down; }; then
+  state=checking; announce=0
+  problem=$(t "The server did not answer in time, checking again" "Сервер не ответил вовремя — проверяем ещё раз")
 elif (( ! running )); then
   state=red; problem=$(t "The tunnel is not running, Claude has no connection" "Туннель не запущен — Claude сейчас без связи")
   fix=(restart off)
@@ -44,6 +70,7 @@ elif (( ${BAD_LOC[(Ie)$loc]} )); then
   state=red; problem=$(t "Exit is in a country where Claude does not work ($loc)" "Выход в стране, где Claude не работает ($loc)")
   fix=(server)
 elif [[ -n $primary && -n $cur && $cur != $primary ]]; then
+  trouble=1; streak backup || announce=0   # right after a restart Claude may use the backup for a few seconds
   state=yellow; problem=$(t "Main server ($primary) is down, working through the backup ($cur). Your IP changed." "Основной сервер ($primary) недоступен — работаем через запасной ($cur). IP изменился.")
   fix=(server)
 else
@@ -51,9 +78,12 @@ else
 fi
 (( sub_stale )) && [[ $state == green ]] && { state=yellow; problem=$(t "The subscription has not updated for over a day, servers may be outdated" "Подписка не обновляется больше суток — серверы могут устареть"); fix=(update newsub); }
 
+(( trouble )) || rm -f $D/.menubar-streak
+
 # --- notify on change ------------------------------------------------------------------------------
-prev=$(cat $D/.menubar-state 2>/dev/null); print -r -- "$state" > $D/.menubar-state
-if [[ $state != $prev && -n $prev ]]; then
+# .menubar-state holds the last state the user was told about, so "back to normal" comes only after an alarm
+prev=$(cat $D/.menubar-state 2>/dev/null); (( announce )) && print -r -- "$state" > $D/.menubar-state
+if (( announce )) && [[ $state != $prev && -n $prev ]]; then
   case $state in
     red)    ct_notify "$(t 'Claude: no connection' 'Claude: нет связи')" "$problem. $(t 'Open the menu bar icon.' 'Откройте значок в строке меню.')" ;;
     yellow) ct_notify "$(t 'Claude: warning' 'Claude: внимание')" "$problem" ;;
@@ -65,11 +95,13 @@ fi
 # compact title (the logo's arch) so the icon survives a crowded menu bar; details are inside the menu.
 # All good / off: a template image macOS paints like system icons; warning / error: amber / red.
 # The icons come from install.sh (assets/menubar); without them, a colored circle.
-if [[ -r $D/icons/$state.png ]]; then
-  [[ $state == (green|off) ]] && kind=templateImage || kind=image
-  print -r -- " | $kind=$(base64 -i $D/icons/$state.png | tr -d '\n')"
+icon=$state
+case $state in checking) icon=yellow ;; offline) icon=red ;; esac
+if [[ -r $D/icons/$icon.png ]]; then
+  [[ $icon == (green|off) ]] && kind=templateImage || kind=image
+  print -r -- " | $kind=$(base64 -i $D/icons/$icon.png | tr -d '\n')"
 else
-  case $state in green) print "🟢" ;; yellow) print "🟡" ;; red) print "🔴" ;; off) print "⚪" ;; esac
+  case $icon in green) print "🟢" ;; yellow) print "🟡" ;; red) print "🔴" ;; off) print "⚪" ;; esac
 fi
 print -- "---"
 
@@ -99,6 +131,8 @@ case $state in
   green)  row "$(t 'Working' 'Работает')" checkmark.circle.fill "sfcolor=#34c759" ;;
   yellow) row "$(t 'Working, but needs attention' 'Работает, но есть замечание')" exclamationmark.triangle.fill "sfcolor=#ff9f0a" ;;
   red)    row "$(t 'No connection' 'Нет связи')" xmark.octagon.fill "sfcolor=#ff3b30" ;;
+  checking) row "$(t 'Checking the connection' 'Проверяем связь')" arrow.triangle.2.circlepath "sfcolor=#ff9f0a" ;;
+  offline)  row "$(t 'No internet' 'Нет интернета')" wifi.slash "sfcolor=#ff3b30" ;;
   off)    row "$(t 'Off' 'Выключен')" pause.circle.fill "sfcolor=#8e8e93" ;;
 esac
 
@@ -115,8 +149,7 @@ if [[ $state == off ]]; then
 else
   if [[ -n $problem ]]; then
     print -r -- "$problem | $TXT size=12"
-    print -- "---"
-    note "$(t 'What to press, in this order' 'Что нажать, по порядку')"
+    (( ${#fix} )) && { print -- "---"; note "$(t 'What to press, in this order' 'Что нажать, по порядку')"; }
     n=0
     for f in $fix; do (( n++ )); case $f in
       restart) act "$n. $(t 'Restart the tunnel' 'Перезапустить туннель')" arrow.clockwise "" restart ;;

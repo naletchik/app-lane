@@ -19,20 +19,20 @@
     <circle cx="512" cy="630" r="38" fill="#fff4ec"/>
     <path d="M292 790 V520 A220 220 0 0 1 732 520 V790" fill="none" stroke="#e07856" stroke-width="76" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <text x="172" y="120" font-size="64" font-weight="700" fill="#fff">claude-tunnel</text>
-  <text x="174" y="170" font-size="26" fill="#f2d6c6">Claude Desktop that keeps working</text>
-  <text x="174" y="204" font-size="26" fill="#f2d6c6">when your VPN turns off, switches or drops.</text>
+  <text x="172" y="120" font-size="64" font-weight="700" fill="#fff">app-lane</text>
+  <text x="174" y="170" font-size="26" fill="#f2d6c6">Per-app routing for macOS: chosen apps use one</text>
+  <text x="174" y="204" font-size="26" fill="#f2d6c6">steady route, everything else goes as usual.</text>
   <g font-size="20" fill="#fff">
     <rect x="70" y="262" width="190" height="64" rx="14" fill="#2b2420" stroke="#5a4438"/>
-    <text x="165" y="301" text-anchor="middle">Claude Desktop</text>
+    <text x="165" y="301" text-anchor="middle">Chosen apps</text>
     <rect x="390" y="262" width="210" height="64" rx="14" fill="#2b2420" stroke="#e07856" stroke-width="2"/>
-    <text x="495" y="301" text-anchor="middle">claude-tunnel</text>
+    <text x="495" y="301" text-anchor="middle">app-lane</text>
     <rect x="730" y="262" width="200" height="64" rx="14" fill="#2b2420" stroke="#5a4438"/>
-    <text x="830" y="301" text-anchor="middle">claude.ai ✓</text>
+    <text x="830" y="301" text-anchor="middle">Your server ✓</text>
   </g>
   <path d="M262 294 H386 M602 294 H726" stroke="#e07856" stroke-width="4" stroke-linecap="round"/>
   <path d="M376 286 l10 8 -10 8 M716 286 l10 8 -10 8" stroke="#f2b38f" stroke-width="4" fill="none" stroke-linecap="round"/>
-  <text x="495" y="362" text-anchor="middle" font-size="17" fill="#c9a996">VPN on · VPN off · VPN switching — same stable exit</text>
+  <text x="495" y="362" text-anchor="middle" font-size="17" fill="#c9a996">one permanent route · the rest is untouched</text>
   <g transform="translate(985 70)">
     <rect width="160" height="230" rx="16" fill="#f7f3f0"/>
     <g transform="translate(16 15) scale(0.056) translate(-226 -240)"><circle cx="512" cy="630" r="64" fill="#1d1d1f"/><path d="M292 790 V520 A220 220 0 0 1 732 520 V790" fill="none" stroke="#1d1d1f" stroke-width="76" stroke-linecap="round"/></g><text x="64" y="42" font-size="17" fill="#222">Works</text>

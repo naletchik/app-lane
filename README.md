@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/hero.svg" alt="claude-tunnel: Claude Desktop that keeps working when your VPN turns off" width="100%" />
+  <img src="assets/hero.svg" alt="app-lane: per-app routing for macOS" width="100%" />
 </p>
 
 <p align="center">
@@ -9,43 +9,38 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/naletchik/claude-tunnel/actions/workflows/check.yml"><img src="https://github.com/naletchik/claude-tunnel/actions/workflows/check.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/naletchik/app-lane/actions/workflows/check.yml"><img src="https://github.com/naletchik/app-lane/actions/workflows/check.yml/badge.svg" alt="CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license" /></a>
   <img src="https://img.shields.io/badge/platform-macOS-000000?logo=apple&logoColor=white" alt="macOS" />
   <img src="https://img.shields.io/badge/engine-Xray-E07856" alt="Xray" />
-  <a href="https://github.com/naletchik/claude-tunnel"><img src="https://img.shields.io/github/stars/naletchik/claude-tunnel?style=flat" alt="GitHub stars" /></a>
+  <a href="https://github.com/naletchik/app-lane"><img src="https://img.shields.io/github/stars/naletchik/app-lane?style=flat" alt="GitHub stars" /></a>
 </p>
 
 <p align="center"><a href="#install-in-3-minutes">Jump to install ↓</a></p>
 
-# claude-tunnel
+# app-lane
 
-**A separate, stable path to Claude on your Mac that does not care what your VPN app is doing.**
+**Per-app routing for your Mac: the apps and sites you choose use one steady route, everything else goes as usual.**
 
-Claude Desktop (chat and the Code tab) keeps working when your VPN is on, off or reconnecting: no "not available in your region" errors, no dropped replies, no forced re-logins. Everything else on your Mac works exactly as before.
+You decide what goes through your own server: Claude Desktop is set up out of the box, other apps and sites are added with a switch. The rest of your traffic is not touched. It is controlled from an icon in the menu bar.
 
 ```text
-Claude Desktop ──► claude-tunnel (on your Mac) ──► your VPN provider's server ──► Claude ✓
-Everything else ──► straight to the internet, as before
-Your VPN app (Happ, v2rayN, Hiddify…) ──► does its own thing, Claude no longer depends on it
+Chosen apps and sites ──► app-lane (on your Mac) ──► a server from your subscription ──► the service
+Everything else ──► as usual
 ```
-
-> Set it up once. Turn your VPN on and off as much as you like.
 
 ## Why
 
-Usually all your traffic goes through the VPN app. The moment you turn the VPN off (say, to open your bank) or it switches servers, Claude cuts the reply mid-sentence, shows a region error or logs you out. "AUTO / best speed" profiles also hop between countries, and Claude sees you jumping around the world.
+System-wide network tools send all traffic one way. When only a few work apps need a fixed route, that is more than you want: every reconnect or server change interrupts long replies and open sessions.
 
-claude-tunnel takes the servers from **your own VPN subscription** and keeps one steady exit just for Claude.
+app-lane runs next to your usual network setup, takes servers from **your own subscription** and keeps one permanent route for the chosen apps only.
 
 | What you get | How |
 |---|---|
-| ✅ Claude works with the VPN **on** | Claude has its own path, separate from the VPN app |
-| ✅ Claude works with the VPN **off** | Same path, the VPN app is not needed |
-| ✅ No drops while the VPN **switches** | Tested: 90/90 requests succeeded while toggling the VPN |
-| ✅ The **same country and IP** every time | You pick a main server and a backup one |
-| ✅ The rest of the internet is **untouched** | Only Claude's addresses go through the tunnel |
-| ✅ **No leaks** | If the tunnel is down, Claude gets an error, never your real IP |
+| ✅ **Only what you chose** | Routing goes by the service's addresses; the rest of the internet is untouched |
+| ✅ A **stable connection** | The route does not depend on other network apps on the Mac. Tested: 90/90 requests succeeded while a VPN app was being switched on and off |
+| ✅ A **permanent address** | You pick a main server and a backup one |
+| ✅ **Predictable when it fails** | If the route is down, the app gets a connection error instead of silently going another way |
 | ✅ A **menu bar icon** tells you what to do | The tunnel arch from the logo: plain like the other icons when all is well, colored when something needs attention (<picture><source media="(prefers-color-scheme: dark)" srcset="assets/menubar/dark/green.png"><img src="assets/menubar/green.png" width="18" alt="green"></picture> <img src="assets/menubar/yellow.png" width="18" alt="yellow"> <img src="assets/menubar/red.png" width="18" alt="red"> <picture><source media="(prefers-color-scheme: dark)" srcset="assets/menubar/dark/off.png"><img src="assets/menubar/off.png" width="18" alt="off"></picture>) and step-by-step buttons when something breaks |
 | ✅ **Telegram** can use it too | Optional, one link |
 
@@ -61,7 +56,7 @@ claude-tunnel takes the servers from **your own VPN subscription** and keeps one
 3. **Paste this line and press Enter:**
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/naletchik/claude-tunnel/main/get.sh | zsh
+   curl -fsSL https://raw.githubusercontent.com/naletchik/app-lane/main/get.sh | zsh
    ```
 
 4. **Answer the questions.** Press <kbd>Enter</kbd> each time; the default answer is the right one.
@@ -79,12 +74,15 @@ claude-tunnel takes the servers from **your own VPN subscription** and keeps one
 ### Prefer git?
 
 ```bash
-git clone https://github.com/naletchik/claude-tunnel.git
-cd claude-tunnel
+git clone https://github.com/naletchik/app-lane.git
+cd app-lane
 ./install.sh
 ```
 
-Running the installer again updates claude-tunnel and keeps your subscription, chosen server and on/off state.
+Running the installer again updates app-lane and keeps your subscription, chosen server and on/off state.
+
+> [!NOTE]
+> The project used to be called claude-tunnel. The menu, notifications and the settings folder (`~/.config/claude-tunnel`) still use the old name; nothing needs to be reinstalled.
 
 ## Using it
 
@@ -93,11 +91,11 @@ Everything lives in the **menu bar icon**:
 | Icon | Means | What to do |
 |---|---|---|
 | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/menubar/dark/green.png"><img src="assets/menubar/green.png" width="18" alt="green"></picture> plain, with a dot | Everything works. Inside the menu: the country and IP Claude sees, and the current server | Nothing |
-| <img src="assets/menubar/yellow.png" width="18" alt="yellow"> amber | Works, with a warning: the main server is down and Claude uses the backup, or the subscription has not updated for a day | Open the menu, it shows the button to press |
-| <img src="assets/menubar/red.png" width="18" alt="red"> red | No connection | Press the buttons at the top of the menu, in order |
+| <img src="assets/menubar/yellow.png" width="18" alt="yellow"> amber | Works, with a warning: the main server is down and Claude uses the backup, or the subscription has not updated for a day; or an answer was late and the connection is being checked again | Open the menu: it says what happened. "Checking the connection" goes away by itself |
+| <img src="assets/menubar/red.png" width="18" alt="red"> red | No connection, or no internet on the Mac | Press the buttons at the top of the menu, in order. No internet: nothing to press, the tunnel reconnects by itself |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/menubar/dark/off.png"><img src="assets/menubar/off.png" width="18" alt="off"></picture> pale, no dot | The tunnel is off, Claude goes through your VPN app as before | "Turn the tunnel on" if you want it |
 
-When something goes wrong, the top of the menu says **what happened** and **which buttons to press, in order**. You also get a notification from **Claude Tunnel** (with its own icon) when the icon turns yellow or red; the first time, macOS asks to allow it.
+When something goes wrong, the top of the menu says **what happened** and **which buttons to press, in order**. You also get a notification from **Claude Tunnel** (with its own icon) if the trouble lasts about a minute, so a short hiccup does not bother you; the first time, macOS asks to allow it.
 
 The menu has three groups. **Status**: where Claude sees you, the server (click to pick another main one), the subscription (click to update it, paste a new link, take it from your VPN app or add a second provider), the leak guard, and the apps that go through the tunnel. **Tunnel**: restart, turn off. **Help**: restart Claude Desktop, what to do if it does not work, open logs.
 
@@ -171,7 +169,7 @@ Or by hand: Telegram → Settings → Data and Storage → Proxy → add SOCKS5 
 <details>
 <summary><strong>Do I still need my VPN app?</strong></summary>
 
-Yes, for everything except Claude. claude-tunnel only uses the servers from your subscription; it does not replace the app. Keep your subscription paid.
+Yes, for everything except Claude. app-lane only uses the servers from your subscription; it does not replace the app. Keep your subscription paid.
 
 </details>
 
@@ -185,7 +183,7 @@ Providers that work with Happ, v2rayN or Hiddify: the subscription link may retu
 <details>
 <summary><strong>How does "Take the subscription from the VPN app" work?</strong></summary>
 
-Happ, Hiddify and v2rayN keep the link of each subscription in their own files on your Mac. claude-tunnel reads the link from there (it changes nothing in those apps), shows you only the provider's name, site and, where known, the number of servers, and after you confirm, checks it like a pasted link: it is saved only if it gives working servers. Only `https://` links are taken. If nothing is found (for example, the app was just installed), refresh the subscription in the VPN app and try again. The item appears in the menu only when one of these apps has its file on this Mac; with a single app, it is named in the item (**Take the subscription from Happ…**). Hiddify installed from the App Store is not supported: macOS keeps its files closed to other programs.
+Happ, Hiddify and v2rayN keep the link of each subscription in their own files on your Mac. app-lane reads the link from there (it changes nothing in those apps), shows you only the provider's name, site and, where known, the number of servers, and after you confirm, checks it like a pasted link: it is saved only if it gives working servers. Only `https://` links are taken. If nothing is found (for example, the app was just installed), refresh the subscription in the VPN app and try again. The item appears in the menu only when one of these apps has its file on this Mac; with a single app, it is named in the item (**Take the subscription from Happ…**). Hiddify installed from the App Store is not supported: macOS keeps its files closed to other programs.
 
 </details>
 

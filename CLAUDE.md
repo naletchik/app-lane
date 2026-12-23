@@ -1,6 +1,8 @@
-# claude-tunnel
+# app-lane (formerly claude-tunnel)
 
-macOS tool: a separate Xray tunnel just for Claude Desktop (and chosen AI apps), independent of the user's VPN app. Servers come from the user's own VPN subscription. Public repo: `naletchik/claude-tunnel`.
+The repo was renamed; installed paths, launchd labels and the app name still use `claude-tunnel` / "Claude Tunnel".
+
+macOS tool: a separate Xray tunnel just for Claude Desktop (and chosen AI apps), independent of the user's VPN app. Servers come from the user's own VPN subscription. Public repo: `naletchik/app-lane`.
 
 Read before working:
 - `docs/DEVELOPMENT.md` — architecture, every file's purpose, decisions and trade-offs, roadmap. Keep it updated when behaviour or files change.

@@ -372,10 +372,12 @@ def build(srv):
     pins = [l.strip() for l in pin_file.read_text().splitlines() if l.strip()] if pin_file.exists() else []
     pins = [p for p in pins if p in names]
     selector, fallback = ["s-"], tags[0]
+    observed = ["s-"]
     if pins:
         selector = ["s-" + pins[0] + "."]
         backup = pins[1] if len(pins) > 1 else next(n for n in names + pins if n != pins[0])
         fallback = "s-" + backup + "."
+        observed = [selector[0], fallback]   # the other servers are never used while a pin is set: no need to probe them
     # Everything that is not Claude or a chosen app follows the Mac's normal routing (the VPN app's TUN when it
     # is on): HTTPS_PROXY points every GUI program at Xray, so binding "direct" to the physical card would move
     # all their traffic off the VPN to the real IP. Only Xray's own DNS (server names) and the servers use the card.
@@ -391,7 +393,7 @@ def build(srv):
         ],
         "outbounds": [direct, direct_nic, *outs],
         # judged on several recent probes, so one timed-out probe does not move Claude to the backup
-        "burstObservatory": {"subjectSelector": ["s-"],
+        "burstObservatory": {"subjectSelector": observed,
                              "pingConfig": {"destination": "https://claude.ai/cdn-cgi/trace", "interval": "30s",
                                             "sampling": 4, "timeout": "8s"}},
         "routing": {
