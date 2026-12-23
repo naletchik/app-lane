@@ -100,6 +100,15 @@ APPS = {
                             "heads4-ak-spotify-com.akamaized.net", "spotify.map.fastly.net",
                             "spotify.map.fastlylb.net"],
                 "bundles": ["com.spotify.client"], "probe": "https://open.spotify.com/"},
+    # YouTube: the video itself comes from googlevideo.com, the player API from two googleapis.com hosts, so
+    # youtube.com alone opens the page but plays nothing. The rest of Google stays direct; the country domains
+    # of the geosite list are left out (they only redirect to youtube.com).
+    "youtube": {"en": "YouTube", "ru": "YouTube",
+                "domains": ["youtube.com", "googlevideo.com", "ytimg.com", "ggpht.com", "yt3.googleusercontent.com",
+                            "youtubei.googleapis.com", "youtube.googleapis.com",
+                            "youtubeembeddedplayer.googleapis.com", "youtu.be", "yt.be", "youtube-nocookie.com",
+                            "youtubekids.com"],
+                "bundles": [], "probe": "https://www.youtube.com/generate_204"},
     "notion": {"en": "Notion", "ru": "Notion",
                "domains": ["notion.so", "notion.com", "notion.site", "notion-static.com", "notionusercontent.com"],
                "bundles": ["notion.id"], "probe": "https://www.notion.so/api/v3/getPublicPageData"},

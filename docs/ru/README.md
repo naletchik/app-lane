@@ -117,6 +117,7 @@ cd claude-tunnel
 | ElevenLabs | `elevenlabs.io`, `elevenlabs.com`, `elevenlabsusercontent.com` | |
 | TrainingPeaks Virtual | `indievelo.com`, `indievelo.net`, `trainingpeaks.com` | Лаунчер и сама игра; вход — через TrainingPeaks |
 | Docker (Docker Hub) | `docker.com`, `docker.io`, `dockerstatic.com` и хранилище образов Docker Hub | Скачивание образов, вход |
+| YouTube | `youtube.com`, `googlevideo.com` (само видео), `ytimg.com`, `ggpht.com`, адреса плеера на `googleapis.com` и домены коротких ссылок и встроенного плеера | С одним `youtube.com` страница откроется, но видео не пойдёт. Тоже без остального Google. Видео тратит много трафика вашей VPN-подписки |
 | Discord, Spotify, Notion, Figma, Slack, Zoom | собственные домены сервиса | Из общего списка [v2fly/domain-list-community](https://github.com/v2fly/domain-list-community) (geosite) |
 
 **Вашего приложения нет в списке?** В окне откройте **Сайты** (или в меню **Добавить свой сайт…**) и введите адрес его сервиса, например `chat.mistral.ai` (можно вставить полную ссылку, лишнее отрежется). Поддомены включаются тоже. Убрать сайт: минус рядом с ним в окне или в меню наведите на сайт → **Убрать из туннеля**.

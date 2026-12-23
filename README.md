@@ -125,6 +125,7 @@ Without the Xcode Command Line Tools the window cannot be built; then the submen
 | ElevenLabs | `elevenlabs.io`, `elevenlabs.com`, `elevenlabsusercontent.com` | |
 | TrainingPeaks Virtual | `indievelo.com`, `indievelo.net`, `trainingpeaks.com` | The launcher and the game; sign-in goes through TrainingPeaks |
 | Docker (Docker Hub) | `docker.com`, `docker.io`, `dockerstatic.com` and Docker Hub's image storage | Pulling images, sign-in |
+| YouTube | `youtube.com`, `googlevideo.com` (the video itself), `ytimg.com`, `ggpht.com`, the player's `googleapis.com` hosts and YouTube's short and embed domains | `youtube.com` alone opens the page, but the video does not play. Again without the rest of Google. Video uses a lot of your VPN subscription's traffic |
 | Discord, Spotify, Notion, Figma, Slack, Zoom | each service's own domains | Lists from the community list [v2fly/domain-list-community](https://github.com/v2fly/domain-list-community) (geosite) |
 
 **Your app is not in the list?** In the window open **Sites** (or press **Add your own site…** in the menu) and type the address of its service, for example `chat.mistral.ai` (a full link also works, it is trimmed to the site). Subdomains are included. To remove a site: the minus next to it in the window, or point at the site in the menu → **Remove from the tunnel**.
