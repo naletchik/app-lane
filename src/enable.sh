@@ -3,7 +3,7 @@
 D=~/.config/claude-tunnel; U=gui/$(id -u); LA=~/Library/LaunchAgents
 PAC=http://127.0.0.1:2081/proxy.pac; BK=$D/proxy-backup.tsv
 umask 077
-source $D/i18n.sh
+source $D/i18n.sh; source $D/notify.sh; source $D/vpn-dns.sh
 EB=$D/env-backup.tsv
 OURS_PROXY=http://127.0.0.1:2080; OURS_NO=localhost,127.0.0.1,::1,.local   # keep in sync with local.claude-tunnel.env.plist
 if [[ ! -s $D/config.json ]]; then
@@ -41,6 +41,7 @@ if [[ ! -f $BK ]]; then
   mv $BK.tmp.$$ $BK
 fi
 
+vpn_dns_save
 services | while IFS= read -r s; do
   for kind in webproxy securewebproxy socksfirewallproxy; do
     if [[ $(networksetup -get$kind "$s" </dev/null | sed -n 's/^Enabled: //p') == Yes ]]; then
@@ -48,10 +49,13 @@ services | while IFS= read -r s; do
       t "  The PAC file may take priority: other browser traffic would then go direct, bypassing that proxy." "  PAC может взять приоритет: тогда остальной трафик браузеров пойдёт напрямую, мимо этого прокси."
     fi
   done
+  # already ours: do not write, every write makes macOS drop the DNS of a connected work VPN (see vpn-dns.sh)
+  [[ $(networksetup -getautoproxyurl "$s" </dev/null) == "URL: $PAC"$'\n'"Enabled: Yes" ]] && continue
   networksetup -setautoproxyurl "$s" "$PAC" </dev/null && networksetup -setautoproxystate "$s" on </dev/null
 done
 # leak guard (if installed): from now on direct connections to Anthropic are refused; disable.sh lifts it
 : > $D/leakguard.on
+vpn_dns_restore
 # Verify the agents really answer; settings stay applied (fail-closed), but never claim success falsely.
 ok=0
 for i in 1 2 3 4 5 6 7 8; do

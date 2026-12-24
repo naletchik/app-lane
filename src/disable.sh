@@ -2,11 +2,12 @@
 # Turn the Claude tunnel off and restore the previous proxy settings. Stays off after logout/reboot.
 D=~/.config/claude-tunnel; U=gui/$(id -u)
 PAC=http://127.0.0.1:2081/proxy.pac; BK=$D/proxy-backup.tsv
-source $D/i18n.sh
+source $D/i18n.sh; source $D/notify.sh; source $D/vpn-dns.sh
 typeset -A bst burl
 if [[ -f $BK ]]; then
   while IFS=$'\t' read -r s st url; do [[ -n $s ]] && { bst[$s]=$st; burl[$s]=$url; }; done < $BK
 fi
+vpn_dns_save
 networksetup -listallnetworkservices </dev/null | tail -n +2 | sed 's/^\*//' | while IFS= read -r s; do
   # touch only services that still use our PAC; anything changed since enable.sh is left alone
   [[ $(networksetup -getautoproxyurl "$s" </dev/null | sed -n 's/^URL: //p') == $PAC ]] || continue
@@ -14,7 +15,9 @@ networksetup -listallnetworkservices </dev/null | tail -n +2 | sed 's/^\*//' | w
     networksetup -setautoproxyurl "$s" "${burl[$s]}" </dev/null
   fi
   [[ ${bst[$s]} == Yes ]] && st=on || st=off
-  networksetup -setautoproxystate "$s" $st </dev/null
+  # already so: do not write, every write makes macOS drop the DNS of a connected work VPN (see vpn-dns.sh)
+  cur=$(networksetup -getautoproxyurl "$s" </dev/null | sed -n 's/^Enabled: //p')
+  [[ $cur == Yes && $st == on || $cur == No && $st == off ]] || networksetup -setautoproxystate "$s" $st </dev/null
 done
 rm -f $BK
 rm -f $D/leakguard.on   # leak guard (if installed) lifts its rule: Claude may go through the VPN app again
@@ -33,4 +36,5 @@ for a in watch update env pac proxy; do
   launchctl bootout $U/local.claude-tunnel.$a 2>/dev/null
   launchctl disable $U/local.claude-tunnel.$a
 done
+vpn_dns_restore
 t "Off. Restart Claude Desktop." "Выключено. Перезапустите Claude Desktop."
