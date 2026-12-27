@@ -27,7 +27,11 @@ cp $REPO/TROUBLESHOOTING.md $D/TROUBLESHOOTING.md; cp $REPO/docs/ru/TROUBLESHOOT
 cp $REPO/src/menubar/*.sh $D/menubar/
 mkdir -p $D/leakguard; cp $REPO/src/leakguard/* $D/leakguard/   # templates for leakguard-setup.sh
 mkdir -p $D/icons; cp $REPO/assets/menubar/*.png $D/icons/   # menu bar status icons (outside menubar/: SwiftBar runs every file there)
-/usr/bin/python3 $D/make-config.py --pac $D/pac/proxy.pac >/dev/null   # Claude + the apps chosen in apps.txt
+# PAC: Claude + the apps chosen in apps.txt. On an upgrade update.sh writes it below, together with the Xray
+# config, so the two always route the same domains.
+upgrade=0; caches=($D/sub.cache(N) $D/sub-<2->.cache(N))
+[[ -s $D/config.json ]] && (( $#caches )) && upgrade=1
+if (( ! upgrade )) || [[ ! -s $D/pac/proxy.pac ]]; then /usr/bin/python3 $D/make-config.py --pac $D/pac/proxy.pac >/dev/null; fi
 chmod +x $D/*.sh $D/menubar/*.sh
 # "Claude Tunnel.app": sends the notifications under its own name and icon (plain notifications if it cannot be built)
 if zsh $REPO/src/notifier/build.sh $D 2>/dev/null; then
@@ -52,6 +56,22 @@ if launchctl print $U/local.claude-tunnel.proxy >/dev/null 2>&1; then
   else
     launchctl enable $U/local.claude-tunnel.watch
     launchctl bootstrap $U $LA/local.claude-tunnel.watch.plist 2>/dev/null || true
+  fi
+fi
+
+# Upgrade: the new version may route other domains, so rebuild the Xray config and the PAC from the saved
+# subscription now instead of at the next scheduled update. A failure keeps the working config and must not stop
+# the installer (set -e).
+if (( upgrade )); then
+  say "$(t 'Updating the tunnel settings (up to a few minutes if another update is running)' 'Обновляю настройки туннеля (до нескольких минут, если уже идёт другое обновление)')"
+  rc=0; $D/update.sh --wait --rebuild >/dev/null || rc=$?
+  if (( rc == 75 )); then
+    t "   Another update is still running, so the new app addresses are not applied yet. In a few minutes run: $D/update.sh --wait --rebuild" \
+      "   Другое обновление ещё идёт, поэтому новые адреса приложений пока не применены. Через несколько минут запустите: $D/update.sh --wait --rebuild"
+  elif (( rc )); then
+    t "   Could not apply the new app addresses. The tunnel keeps its previous settings. Details: $D/logs/update.log" \
+      "   Не удалось применить новые адреса приложений. Туннель остаётся на прежних настройках. Подробности: $D/logs/update.log"
+    t "   To try again: $D/update.sh --wait --rebuild" "   Чтобы повторить: $D/update.sh --wait --rebuild"
   fi
 fi
 
