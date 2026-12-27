@@ -109,7 +109,7 @@ cd app-lane
 | GitHub Copilot | `githubcopilot.com`, `copilot-proxy.githubusercontent.com` | Только API Copilot; `github.com` (вход, git) идёт как обычно |
 | Gemini, AI Studio (Google) | `gemini.google.com`, `aistudio.google.com`, `alkalimakersuite-pa.clients6.google.com`, `generativelanguage.googleapis.com` | Тоже без остального Google |
 | Perplexity | `perplexity.ai`, `pplx.ai` | |
-| Grok (xAI) | `grok.com`, `x.ai` | |
+| Grok (xAI) | `grok.com`, `x.ai`, `cursor.sh`, `cursor.com`, `cursorapi.com` | Сайт и Grok Build, в том числе внутри bb. Grok Build работает через серверы Cursor, поэтому здесь и их адреса |
 | Zed (ИИ) | `zed.dev` | ИИ и вход в Zed |
 | JetBrains IDE и ИИ | `jetbrains.com`, `jetbrains.ai`, `grazie.ai` и другие домены JetBrains | Вход, лицензии, плагины, JetBrains AI |
 | ElevenLabs | `elevenlabs.io`, `elevenlabs.com`, `elevenlabsusercontent.com` | |
