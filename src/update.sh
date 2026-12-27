@@ -9,12 +9,13 @@ mkdir -p $D/logs
 log() { print -r -- "$(date '+%F %T') $*" >> $LOG; [[ -t 1 ]] && print -r -- "$*"; return 0; }
 
 # Usage: update.sh [--wait] [--rebuild] [--candidate FILE [--slot N]]
-#   --rebuild         only rebuild the config and PAC from the cached subscription (after a change in apps.txt)
+#   --rebuild         only rebuild the config and PAC from the cached subscription (after a change in apps.txt
+#                     or an upgrade); exit 1 if they were not applied (otherwise such failures are only logged)
 #   --wait            (interactive callers) wait up to 180 s for a running update instead of skipping; exit 75 if still busy
 #   --candidate FILE  FILE holds a new subscription URL: it replaces subscription.url only if it fetches and
 #                     validates; otherwise the old URL is kept and the exit code is 2
 #   --slot N          with --candidate: the subscription slot (1 = main, default; N >= 2 = an extra provider)
-WAIT=0; CAND=""; REBUILD=0; SLOT=1
+WAIT=0; CAND=""; REBUILD=0; SLOT=1; RC=0
 while (( $# )); do
   case $1 in --wait) WAIT=1 ;; --rebuild) REBUILD=1 ;; --candidate) CAND=$2; shift ;; --slot) SLOT=$2; shift ;; esac
   shift
@@ -103,12 +104,12 @@ elif (( ! REBUILD )); then
   done
 fi
 
-if ! out=$($PY $D/make-config.py --out $NEW 2>&1); then log "ERROR build: $out"; exit 0; fi
-if ! sed "s/__IFACE__/en0/g" $NEW > $NEW.t.json || ! $XR run -test -c $NEW.t.json >/dev/null 2>&1; then rm -f $NEW.t.json; log "ERROR: xray test failed, keeping old config"; exit 0; fi
+if ! out=$($PY $D/make-config.py --out $NEW 2>&1); then log "ERROR build: $out"; exit $REBUILD; fi
+if ! sed "s/__IFACE__/en0/g" $NEW > $NEW.t.json || ! $XR run -test -c $NEW.t.json >/dev/null 2>&1; then rm -f $NEW.t.json; log "ERROR: xray test failed, keeping old config"; exit $REBUILD; fi
 # PAC (Claude + apps.txt): system proxy for desktop apps. Written only with a config that passed the test,
 # so the two route the same domains. The pac agent serves the file as is: no restart needed.
-if ! out_pac=$($PY $D/make-config.py --pac $D/pac/proxy.pac 2>&1); then log "ERROR pac: $out_pac"; fi
-if [[ -f $D/config.json ]] && cmp -s $NEW $D/config.json; then log "no changes ($out)"; exit 0; fi
+if ! out_pac=$($PY $D/make-config.py --pac $D/pac/proxy.pac 2>&1); then log "ERROR pac: $out_pac"; RC=$REBUILD; fi
+if [[ -f $D/config.json ]] && cmp -s $NEW $D/config.json; then log "no changes ($out)"; exit $RC; fi
 [[ -f $D/config.json ]] && cp -p $D/config.json $D/config.json.bak && chmod 600 $D/config.json.bak
 mv $NEW $D/config.json
 log "applied: $out"
@@ -117,6 +118,7 @@ if launchctl print $LABEL >/dev/null 2>&1; then
   launchctl kickstart -k $LABEL
   up=0; for i in 1 2 3 4 5 6 7 8 9 10; do nc -z 127.0.0.1 2080 2>/dev/null && { up=1; break; }; sleep 1; done
   if (( ! up )); then
+    RC=$REBUILD
     if [[ -f $D/config.json.bak ]]; then
       cp -p $D/config.json.bak $D/config.json
       launchctl kickstart -k $LABEL
@@ -126,3 +128,4 @@ if launchctl print $LABEL >/dev/null 2>&1; then
     fi
   fi
 else log "proxy agent not loaded (tunnel off), config saved"; fi
+exit $RC
