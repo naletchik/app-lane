@@ -64,7 +64,9 @@ APPS = {
                "bundles": [], "probe": "https://gemini.google.com/"},
     "perplexity": {"en": "Perplexity", "ru": "Perplexity", "domains": ["perplexity.ai", "pplx.ai"],
                    "bundles": ["ai.perplexity.mac"], "probe": "https://www.perplexity.ai/"},
-    "grok": {"en": "Grok (xAI)", "ru": "Grok (xAI)", "domains": ["grok.com", "x.ai"],
+    # The Grok Build CLI (also bb's Grok agents) signs in and gets its models through Cursor's servers
+    "grok": {"en": "Grok (xAI)", "ru": "Grok (xAI)",
+             "domains": ["grok.com", "x.ai", "cursor.sh", "cursor.com", "cursorapi.com"],
              "bundles": [], "probe": "https://grok.com/"},
     "zed": {"en": "Zed (AI)", "ru": "Zed (ИИ)", "domains": ["zed.dev"],
             "bundles": ["dev.zed.Zed"], "probe": "https://zed.dev/"},

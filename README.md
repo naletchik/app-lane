@@ -117,7 +117,7 @@ Without the Xcode Command Line Tools the window cannot be built; then the submen
 | GitHub Copilot | `githubcopilot.com`, `copilot-proxy.githubusercontent.com` | The Copilot API only; `github.com` (sign-in, git) stays on your normal connection |
 | Gemini, AI Studio (Google) | `gemini.google.com`, `aistudio.google.com`, `alkalimakersuite-pa.clients6.google.com`, `generativelanguage.googleapis.com` | Again without the rest of Google |
 | Perplexity | `perplexity.ai`, `pplx.ai` | |
-| Grok (xAI) | `grok.com`, `x.ai` | |
+| Grok (xAI) | `grok.com`, `x.ai`, `cursor.sh`, `cursor.com`, `cursorapi.com` | The site and Grok Build, also inside bb. Grok Build works through Cursor's servers, so their addresses are here too |
 | Zed (AI) | `zed.dev` | Zed's hosted AI and sign-in |
 | JetBrains IDEs and AI | `jetbrains.com`, `jetbrains.ai`, `grazie.ai` and other JetBrains domains | Sign-in, licences, plugins, JetBrains AI |
 | ElevenLabs | `elevenlabs.io`, `elevenlabs.com`, `elevenlabsusercontent.com` | |
